@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>JP Morgan Principles · S&P 500 Compounder Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#08090d;--surf:#0f1117;--surf2:#13151e;--border:#1e2130;--accent:#6c63ff;--green:#00d084;--red:#ff4d6d;--amber:#ffb547;--text:#dde1f0;--muted:#5a6182;--dim:#1a1d2e;--gold:#f5c842;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+.mono{font-family:'JetBrains Mono',monospace;}
+.tape{height:33px;background:var(--surf);border-bottom:1px solid var(--border);display:flex;align-items:center;overflow:hidden;flex-shrink:0;}
+.tape-track{display:flex;animation:scroll 70s linear infinite;white-space:nowrap;}
+.tape-track:hover{animation-play-state:paused;}
+.tick{display:inline-flex;align-items:center;gap:5px;padding:0 12px;border-right:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:10px;}
+.tick-s{font-weight:600;}.tick-p{color:var(--muted);}
+.tick-c.up{color:var(--green);}.tick-c.dn{color:var(--red);}
+@keyframes scroll{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+.app{display:flex;flex:1;overflow:hidden;}
+.sidebar{width:222px;background:var(--surf);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;}
+.brand{padding:13px;border-bottom:1px solid var(--border);}
+.brand-row{display:flex;align-items:center;gap:8px;}
+.blogo{width:28px;height:28px;background:linear-gradient(135deg,var(--gold),var(--accent));border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;}
+.bname{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;}
+.bsub{font-size:9px;color:var(--muted);margin-top:1px;}
+.nav-sec{padding:7px 0;}
+.nav-lbl{padding:3px 11px;font-size:9px;letter-spacing:1.1px;text-transform:uppercase;color:var(--muted);font-weight:600;}
+.nav-item{display:flex;align-items:center;gap:7px;padding:6px 11px;cursor:pointer;transition:.15s;color:var(--muted);border-left:2px solid transparent;}
+.nav-item:hover{color:var(--text);background:rgba(108,99,255,.06);}
+.nav-item.active{color:var(--text);background:rgba(108,99,255,.1);border-left-color:var(--accent);}
+.ni{font-size:12px;width:15px;text-align:center;flex-shrink:0;}
+.nn{flex:1;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rb{padding:1px 5px;border-radius:3px;font-size:9px;font-family:'JetBrains Mono',monospace;font-weight:600;flex-shrink:0;}
+.rb-low{background:rgba(0,208,132,.15);color:var(--green);}
+.rb-mod{background:rgba(255,181,71,.15);color:var(--amber);}
+.rb-high{background:rgba(255,77,109,.15);color:var(--red);}
+.sfoot{margin-top:auto;padding:9px 11px;border-top:1px solid var(--border);}
+.live-row{display:flex;align-items:center;gap:6px;margin-bottom:5px;}
+.ldot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+.ltxt{font-size:10px;color:var(--green);font-weight:600;}
+.clk{font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--muted);}
+.sbtn{display:flex;align-items:center;gap:7px;padding:5px 9px;background:var(--dim);border:1px solid var(--border);border-radius:6px;cursor:pointer;font-size:11px;color:var(--muted);transition:.15s;width:100%;margin-top:4px;}
+.sbtn:hover{border-color:var(--accent);color:var(--text);}
+.main{flex:1;overflow-y:auto;overflow-x:hidden;}
+.page{display:none;padding:22px 26px;animation:fu .33s ease;}
+.page.active{display:block;}
+@keyframes fu{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.card{background:var(--surf);border:1px solid var(--border);border-radius:10px;padding:14px;transition:.18s;}
+.card:hover{border-color:rgba(108,99,255,.3);box-shadow:0 6px 22px rgba(108,99,255,.09);transform:translateY(-2px);}
+.card-t{font-size:9px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:9px;}
+.pb{background:linear-gradient(135deg,rgba(245,200,66,.08),rgba(108,99,255,.06));border:1px solid rgba(245,200,66,.2);border-radius:10px;padding:13px 16px;margin-bottom:15px;display:flex;align-items:center;gap:13px;}
+.pb-n{font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:700;color:var(--gold);flex-shrink:0;}
+.pb-l{font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin-bottom:2px;}
+.pb-tt{font-size:14px;font-weight:700;margin-bottom:2px;}
+.pb-d{font-size:10px;color:var(--muted);line-height:1.5;}
+.pg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:13px;}
+.pc{background:var(--surf);border:1px solid var(--border);border-radius:10px;padding:12px;cursor:pointer;transition:.18s;position:relative;overflow:hidden;}
+.pc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),var(--accent));}
+.pc:hover{border-color:rgba(245,200,66,.3);box-shadow:0 6px 22px rgba(245,200,66,.07);transform:translateY(-2px);}
+.pc-n{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;color:var(--gold);margin-bottom:3px;}
+.pc-p{font-size:10px;font-weight:600;margin-bottom:4px;line-height:1.3;}
+.pc-t{display:inline-block;padding:2px 6px;background:rgba(108,99,255,.15);border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;color:var(--accent);margin-bottom:4px;}
+.pc-pr{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;margin-bottom:3px;}
+.pc-m{display:flex;gap:7px;flex-wrap:wrap;}
+.pc-m span{font-size:9px;color:var(--muted);}
+.pc-m b{color:var(--text);font-family:'JetBrains Mono',monospace;font-weight:500;}
+.pc-rs{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;position:absolute;top:10px;right:10px;}
+.pc-bar{height:3px;background:var(--dim);border-radius:2px;margin-top:7px;overflow:hidden;}
+.pc-barf{height:100%;border-radius:2px;}
+.sg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0;}
+.sc{background:var(--surf);border:1px solid var(--border);border-radius:8px;padding:10px 11px 0;overflow:hidden;}
+.sl{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);}
+.sv{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;margin:3px 0 2px;}
+.sch{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:9px;padding:2px 4px;border-radius:3px;margin-bottom:8px;}
+.sch.up{background:rgba(0,208,132,.15);color:var(--green);}
+.sch.dn{background:rgba(255,77,109,.15);color:var(--red);}
+.sbar{height:2px;width:100%;}
+.dh{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:13px;padding:14px;background:var(--surf);border:1px solid var(--border);border-radius:10px;}
+.dh-tk{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;padding:3px 8px;background:rgba(108,99,255,.15);color:var(--accent);border-radius:5px;display:inline-block;margin-bottom:4px;}
+.dh-nm{font-size:18px;font-weight:700;margin-bottom:2px;}
+.dh-s{font-size:10px;color:var(--muted);}
+.dh-r{text-align:right;}
+.dh-p{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:700;margin-bottom:3px;}
+.dh-m{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap;}
+.dh-mi{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+.dh-mi span{color:var(--text);}
+.cp{padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:9px;}
+.cp.up{background:rgba(0,208,132,.15);color:var(--green);}
+.cp.dn{background:rgba(255,77,109,.15);color:var(--red);}
+.stabs{display:flex;gap:3px;margin-bottom:13px;background:var(--dim);padding:3px;border-radius:7px;width:fit-content;}
+.stab{padding:5px 12px;border-radius:5px;cursor:pointer;font-size:11px;font-weight:500;color:var(--muted);transition:.15s;}
+.stab.active{background:var(--surf);color:var(--text);}
+.subp{display:none;}.subp.active{display:block;}
+.gk{display:grid;grid-template-columns:180px 1fr;gap:10px;margin-bottom:12px;}
+.gauge{background:var(--surf);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center;}
+.gnum{font-family:'JetBrains Mono',monospace;font-size:44px;font-weight:700;line-height:1;}
+.gtier{font-size:9px;font-weight:600;margin-top:4px;}
+.kpig{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+.kpit{background:var(--surf);border:1px solid var(--border);border-radius:8px;padding:10px;}
+.kl{font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:2px;}
+.kv{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:600;margin-bottom:2px;}
+.kd{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:9px;padding:1px 4px;border-radius:3px;}
+.rbd{background:var(--surf);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px;}
+.rr{display:flex;align-items:center;gap:8px;margin-bottom:7px;}
+.rn{font-size:10px;width:190px;flex-shrink:0;}
+.rw{font-size:9px;color:var(--muted);width:62px;flex-shrink:0;}
+.rbw{flex:1;}
+.rbt{height:4px;background:var(--dim);border-radius:2px;overflow:hidden;}
+.rbf{height:100%;border-radius:2px;}
+.rsc{font-family:'JetBrains Mono',monospace;font-size:10px;width:40px;text-align:right;flex-shrink:0;}
+.rpc{font-size:9px;color:var(--muted);width:40px;text-align:right;flex-shrink:0;}
+.compr{border-top:1px solid var(--border);padding-top:8px;margin-top:2px;}
+.comps{font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700;padding:3px 8px;border-radius:5px;}
+.ms{margin-bottom:14px;}
+.ms-t{font-size:12px;font-weight:600;margin-bottom:7px;}
+.mcg{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+.mc{background:var(--surf);border:1px solid var(--border);border-top:2px solid transparent;border-radius:0 0 8px 8px;padding:10px;}
+.mc.g{border-top-color:var(--green);}.mc.a{border-top-color:var(--amber);}.mc.r{border-top-color:var(--red);}
+.ml{font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:2px;}
+.mv{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:600;margin-bottom:3px;}
+.mc-c{font-size:9px;color:var(--muted);line-height:1.4;margin-bottom:5px;}
+.mst{display:inline-block;font-size:8px;letter-spacing:.7px;text-transform:uppercase;padding:2px 5px;border-radius:3px;font-weight:600;}
+.ssg{background:rgba(0,208,132,.15);color:var(--green);}
+.ssa{background:rgba(255,181,71,.15);color:var(--amber);}
+.ssr{background:rgba(255,77,109,.15);color:var(--red);}
+.ssl{background:rgba(245,200,66,.12);color:var(--gold);}
+.qt{width:100%;border-collapse:collapse;font-size:10px;}
+.qt th{background:var(--surf2);padding:7px 8px;text-align:left;font-size:8px;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);}
+.qt td{padding:7px 8px;border-bottom:1px solid rgba(30,33,48,.5);font-family:'JetBrains Mono',monospace;}
+.qt tr.hl{background:rgba(108,99,255,.06);}
+.qt tr:hover{background:rgba(255,255,255,.02);}
+.bp{padding:2px 4px;border-radius:3px;font-size:8px;font-weight:600;}
+.bg{background:rgba(0,208,132,.15);color:var(--green);}
+.ba{background:rgba(255,181,71,.15);color:var(--amber);}
+.bff{background:rgba(108,99,255,.15);color:var(--accent);}
+.eb{background:var(--surf);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:12px;}
+.ebh{font-size:8px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;}
+.ebhl{font-size:14px;font-weight:700;margin-bottom:8px;line-height:1.3;}
+.ebul{list-style:none;display:flex;flex-direction:column;gap:5px;margin-bottom:10px;}
+.ebul li{font-size:10px;color:var(--muted);padding-left:12px;position:relative;line-height:1.4;}
+.ebul li::before{content:'▶';position:absolute;left:0;font-size:7px;color:var(--accent);top:2px;}
+.ebq{border-left:2px solid var(--accent);padding:6px 10px;font-style:italic;font-size:10px;color:var(--muted);line-height:1.5;}
+.dc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.catc{background:var(--surf);border:1px solid var(--border);border-left:2px solid var(--green);border-radius:7px;padding:9px;margin-bottom:5px;}
+.rkc{background:var(--surf);border:1px solid var(--border);border-left:2px solid var(--red);border-radius:7px;padding:9px;margin-bottom:5px;}
+.crt{font-size:10px;font-weight:600;margin-bottom:2px;}
+.crb{font-size:9px;color:var(--muted);line-height:1.4;margin-bottom:4px;}
+.ip{padding:2px 5px;border-radius:3px;font-size:7px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;}
+.ih{background:rgba(255,77,109,.15);color:var(--red);}
+.im{background:rgba(255,181,71,.15);color:var(--amber);}
+.il{background:rgba(0,208,132,.15);color:var(--green);}
+.vg{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.cp2{padding:4px 10px;border-radius:6px;font-size:10px;font-weight:700;display:inline-block;margin-bottom:6px;}
+.vpr{font-size:10px;color:var(--muted);line-height:1.6;}
+.rsp{display:flex;gap:2px;margin-bottom:8px;}
+.rss{flex:1;padding:4px 2px;border-radius:4px;text-align:center;font-size:7px;font-weight:600;opacity:.3;font-family:'JetBrains Mono',monospace;}
+.rss.active{opacity:1;}
+.rss1{background:rgba(255,77,109,.2);color:var(--red);}
+.rss2{background:rgba(255,120,90,.15);color:#ff7a5c;}
+.rss3{background:rgba(255,181,71,.15);color:var(--amber);}
+.rss4{background:rgba(0,208,132,.15);color:var(--green);}
+.rss5{background:rgba(0,208,132,.25);color:var(--green);}
+.ptc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;}
+.pti{background:var(--dim);border-radius:6px;padding:8px;text-align:center;}
+.ptil{font-size:8px;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);margin-bottom:2px;}
+.ptiv{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:600;}
+.vm{font-size:9px;color:var(--muted);line-height:1.8;}
+.vm span{color:var(--text);}
+.bt{width:100%;border-collapse:collapse;font-size:10px;}
+.bt th{background:var(--surf2);padding:7px 9px;text-align:left;font-size:8px;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);}
+.bt td{padding:7px 9px;border-bottom:1px solid rgba(30,33,48,.5);}
+.bt tr:hover td{background:rgba(255,255,255,.02);}
+.ob{padding:3px 8px;background:rgba(108,99,255,.15);border:1px solid rgba(108,99,255,.3);border-radius:4px;color:var(--accent);font-size:9px;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.ob:hover{background:rgba(108,99,255,.25);}
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1000;display:none;align-items:center;justify-content:center;}
+.mo.open{display:flex;}
+.mod{background:var(--surf);border:1px solid var(--border);border-radius:12px;padding:20px;width:350px;max-width:95vw;}
+.modt{font-size:13px;font-weight:700;margin-bottom:13px;}
+.ff{margin-bottom:10px;}
+.ffl{font-size:9px;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);margin-bottom:3px;display:block;}
+.ffi,.ffs{width:100%;padding:7px 10px;background:var(--dim);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:11px;outline:none;}
+.ffi:focus,.ffs:focus{border-color:var(--accent);}
+.mbs{display:flex;gap:7px;justify-content:flex-end;margin-top:13px;}
+.bc{padding:6px 12px;background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--muted);cursor:pointer;font-size:11px;font-family:'DM Sans',sans-serif;}
+.bbs{padding:6px 12px;background:var(--accent);border:1px solid transparent;border-radius:6px;color:#fff;cursor:pointer;font-size:11px;font-weight:600;font-family:'DM Sans',sans-serif;}
+.rat{padding:2px 7px;border-radius:4px;font-size:9px;font-weight:700;letter-spacing:.5px;}
+.rsb{background:rgba(0,208,132,.25);color:var(--green);}
+.rbb{background:rgba(0,208,132,.15);color:var(--green);}
+.rhh{background:rgba(255,181,71,.15);color:var(--amber);}
+.rll{background:rgba(255,77,109,.15);color:var(--red);}
+.ovg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;}
+.pll{display:flex;flex-direction:column;gap:5px;margin-top:7px;}
+.pli{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:var(--dim);border-radius:6px;cursor:pointer;transition:.15s;}
+.pli:hover{background:rgba(108,99,255,.08);}
+.plil{display:flex;align-items:center;gap:8px;}
+.plin{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--gold);width:18px;}
+.plitx{font-size:10px;}
+.plitk{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;color:var(--accent);}
+.pfg{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:7px;}
+.pfi{background:var(--dim);border-radius:6px;padding:9px;}
+.pfis{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;color:var(--accent);}
+.pfir{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;margin-top:2px;}
+.pfb{height:3px;background:rgba(30,33,48,.8);border-radius:2px;margin-top:5px;overflow:hidden;}
+.pfbf{height:100%;border-radius:2px;}
+.footer{padding:10px 26px;border-top:1px solid var(--border);font-size:9px;color:var(--muted);font-family:'JetBrains Mono',monospace;letter-spacing:.4px;flex-shrink:0;background:var(--surf);}
+@media(max-width:900px){.sidebar{width:50px;}.nn,.bname,.bsub,.rb,.nav-lbl{display:none;}.pg{grid-template-columns:1fr 1fr;}.mcg{grid-template-columns:1fr 1fr;}.gk,.dc,.vg,.ovg{grid-template-columns:1fr;}}
+@media print{.sidebar,.tape,.mo,.footer{display:none!important;}.page{display:block!important;padding:18px;}}
+</style></head><body>
+<div class="tape"><div class="tape-track" id="TR"></div></div>
+<div class="app">
+<nav class="sidebar">
+  <div class="brand"><div class="brand-row"><div class="blogo">JP</div><div><div class="bname">Compounder Index</div><div class="bsub">JP Morgan Principles · Claude AI</div></div></div></div>
+  <div class="nav-sec"><div class="nav-lbl">Main</div>
+    <div class="nav-item active" onclick="nav('home')"><span class="ni">🏠</span><span class="nn">Home · All 8 Principles</span></div>
+    <div class="nav-item" onclick="nav('overview')"><span class="ni">📊</span><span class="nn">Portfolio Overview</span></div>
+    <div class="nav-item" onclick="nav('table')"><span class="ni">📋</span><span class="nn">All Stocks Table</span></div>
+  </div>
+  <div class="nav-sec"><div class="nav-lbl">8 Principles</div><div id="SB"></div></div>
+  <div class="sfoot">
+    <div class="live-row"><div class="ldot"></div><span class="ltxt">LIVE</span><span class="clk" id="CLK"></span></div>
+    <button class="sbtn" onclick="document.getElementById('MO').classList.add('open')">➕ <span>Add Stock</span></button>
+    <button class="sbtn" onclick="window.print()">🖨️ <span>Print</span></button>
+  </div>
+</nav>
+<div class="main" id="MAIN">
+
+<!-- HOME -->
+<div class="page active" id="page-home">
+  <div style="margin-bottom:16px;"><div style="font-size:21px;font-weight:700;margin-bottom:3px;">JP Morgan Principles · S&P 500 Compounders</div><div style="font-size:11px;color:var(--muted)">May 22, 2026 · 8 companies · 8 principles · Proven long-term wealth compounders</div></div>
+  <div style="background:linear-gradient(135deg,rgba(245,200,66,.07),rgba(108,99,255,.05));border:1px solid rgba(245,200,66,.18);border-radius:10px;padding:14px 17px;margin-bottom:16px;">
+    <div style="font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin-bottom:5px;">J.P. Morgan Asset Management · 2Q 2026 — Principles for Successful Long-Term Investing</div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:5px;">"The key to successful investing is not predicting the future; it is learning from the past and understanding the present."</div>
+    <div style="font-size:11px;color:var(--muted);line-height:1.6;">Each company below embodies one of JP Morgan's 8 time-tested principles. Together they form a diversified, high-quality portfolio of S&P 500 compounders — durable competitive advantages, disciplined capital allocation, and proven resilience across market cycles. Consumer sentiment sits at 53.3 — a historic trough. JP Morgan's own data shows buying at trough sentiment produces +24.1% average 12-month returns. This is that moment.</div>
+  </div>
+  <div style="font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">Market Snapshot · May 22, 2026</div>
+  <div class="sg">
+    <div class="sc"><div class="sl">S&P 500</div><div class="sv">5,802</div><div class="sch dn">-0.3% YTD</div><div class="sbar" style="background:var(--amber)"></div></div>
+    <div class="sc"><div class="sl">10-Yr Yield</div><div class="sv">4.52%</div><div class="sch dn">Elevated</div><div class="sbar" style="background:var(--red)"></div></div>
+    <div class="sc"><div class="sl">VIX</div><div class="sv">19.4</div><div class="sch up">Normalizing</div><div class="sbar" style="background:var(--green)"></div></div>
+    <div class="sc"><div class="sl">Consumer Sent.</div><div class="sv">53.3</div><div class="sch dn">Near Trough</div><div class="sbar" style="background:var(--amber)"></div></div>
+    <div class="sc"><div class="sl">Fed Rate</div><div class="sv">4.25-4.5%</div><div class="sch dn">Hold</div><div class="sbar" style="background:var(--muted)"></div></div>
+    <div class="sc"><div class="sl">Inflation</div><div class="sv">~3.2%◈</div><div class="sch dn">Sticky</div><div class="sbar" style="background:var(--red)"></div></div>
+    <div class="sc"><div class="sl">Gold</div><div class="sv">$3,312</div><div class="sch up">+26% YTD</div><div class="sbar" style="background:var(--green)"></div></div>
+    <div class="sc"><div class="sl">Avg Risk Score</div><div class="sv" style="color:var(--green)">29</div><div class="sch up">ALL LOW</div><div class="sbar" style="background:var(--green)"></div></div>
+    <div class="sc"><div class="sl">Avg Rating</div><div class="sv" style="font-size:11px;color:var(--green)">STR BUY</div><div class="sch up">Consensus</div><div class="sbar" style="background:var(--green)"></div></div>
+    <div class="sc"><div class="sl">Sentiment Signal</div><div class="sv" style="font-size:11px;color:var(--gold)">+24.1%◈</div><div class="sch up">Trough Avg</div><div class="sbar" style="background:var(--gold)"></div></div>
+  </div>
+  <div style="font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-top:16px;margin-bottom:7px;">8 Principles · 8 Compounders — Click any card to open full report</div>
+  <div class="pg" id="HG"></div>
+  <div class="card" style="margin-top:14px;">
+    <div class="card-t">Why These 8? — The JP Morgan Framework Applied</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:7px;" id="PR"></div>
+  </div>
+</div>
+
+<!-- OVERVIEW -->
+<div class="page" id="page-overview">
+  <div style="font-size:21px;font-weight:700;margin-bottom:3px;">Portfolio Overview</div>
+  <div style="font-size:11px;color:var(--muted);margin-bottom:16px;">Risk-adjusted compounder portfolio · JP Morgan aligned · May 2026</div>
+  <div class="ovg">
+    <div>
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-t">Portfolio Stats</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+          <div style="background:var(--dim);border-radius:7px;padding:9px;"><div style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;color:var(--green)">8</div><div style="font-size:9px;color:var(--muted)">Stocks</div></div>
+          <div style="background:var(--dim);border-radius:7px;padding:9px;"><div style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;color:var(--green)" id="AV">29</div><div style="font-size:9px;color:var(--muted)">Avg Risk</div></div>
+          <div style="background:var(--dim);border-radius:7px;padding:9px;"><div style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;color:var(--green)" id="LC">8</div><div style="font-size:9px;color:var(--muted)">LOW Risk</div></div>
+          <div style="background:var(--dim);border-radius:7px;padding:9px;"><div style="font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700;color:var(--amber)">5</div><div style="font-size:9px;color:var(--muted)">Dividends</div></div>
+          <div style="background:var(--dim);border-radius:7px;padding:9px;"><div style="font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700;color:var(--accent)">6</div><div style="font-size:9px;color:var(--muted)">Sectors</div></div>
+          <div style="background:var(--dim);border-radius:7px;padding:9px;"><div style="font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700;color:var(--gold)">8/8</div><div style="font-size:9px;color:var(--muted)">Principles</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-t">Principle-to-Stock Mapping</div>
+        <div class="pll" id="PL"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-t">1-Year Performance</div>
+        <div class="pfg" id="PFG"></div>
+      </div>
+      <div style="background:var(--surf);border:1px solid var(--border);border-radius:10px;padding:14px;">
+        <div class="card-t">JP Morgan Key Data (2Q 2026)</div>
+        <div style="font-size:10px;color:var(--muted);line-height:1.7;">
+          <strong style="color:var(--text)">Compounding over 30 years (inflation-adjusted, $10K invested in 1996):</strong><br>
+          Large-cap stocks: <span style="color:var(--green);font-family:'JetBrains Mono',monospace">$90,943</span> · Small-cap: <span style="color:var(--amber);font-family:'JetBrains Mono',monospace">$55,522</span> · Corporate bonds: <span style="color:var(--accent);font-family:'JetBrains Mono',monospace">$24,265</span> · Cash: <span style="color:var(--red);font-family:'JetBrains Mono',monospace">$9,798</span><br><br>
+          <strong style="color:var(--text)">60/40 portfolio outperforms cash:</strong> 64% of the time over 1 month, 80% over 1 year, and <strong style="color:var(--green)">100% of the time over 15 years</strong>.<br><br>
+          <strong style="color:var(--text)">Sentiment trough signal:</strong> Consumer sentiment at 53.3 (Mar 2026). In 9 prior trough periods since 1971, average subsequent 12-month S&P 500 return was <strong style="color:var(--green)">+24.1%</strong>.<br><br>
+          <strong style="color:var(--text)">Volatility is normal:</strong> S&P 500 has experienced double-digit intra-year drops in 25 of 46 years, yet ended positive in 35 of 46. Stay invested.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TABLE -->
+<div class="page" id="page-table">
+  <div style="font-size:21px;font-weight:700;margin-bottom:3px;">All Stocks Table</div>
+  <div style="font-size:11px;color:var(--muted);margin-bottom:12px;">8 JP Morgan Principle Compounders · Full Data · May 22, 2026</div>
+  <table class="bt">
+    <thead><tr><th>#</th><th>Principle</th><th>Ticker</th><th>Company</th><th>Sector</th><th>Price</th><th>1-Yr</th><th>10yr CAGR</th><th>P/E</th><th>Mkt Cap</th><th>ROIC</th><th>Rating</th><th>Risk</th><th>Open</th></tr></thead>
+    <tbody id="TB"></tbody>
+  </table>
+</div>
+
+<!-- STOCK PAGES (injected by JS) -->
+<div id="SP"></div>
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- MODAL -->
+<div class="mo" id="MO">
+  <div class="mod">
+    <div class="modt">➕ Add a Compounder</div>
+    <div class="ff"><label class="ffl">Ticker</label><input class="ffi" id="it" placeholder="e.g. AAPL"></div>
+    <div class="ff"><label class="ffl">Company Name</label><input class="ffi" id="in" placeholder="e.g. Apple Inc."></div>
+    <div class="ff"><label class="ffl">JP Morgan Principle #</label><input class="ffi" id="ip" placeholder="e.g. 3"></div>
+    <div class="ff"><label class="ffl">Price</label><input class="ffi" id="ipr" placeholder="e.g. 210.00"></div>
+    <div class="ff"><label class="ffl">Risk Score (0-100)</label><input class="ffi" id="ir" type="number" min="0" max="100" placeholder="28"></div>
+    <div class="ff"><label class="ffl">Rating</label><select class="ffs" id="ig"><option>STR BUY</option><option>BUY</option><option>HOLD</option><option>SELL</option></select></div>
+    <div class="mbs">
+      <button class="bc" onclick="document.getElementById('MO').classList.remove('open')">Cancel</button>
+      <button class="bbs" onclick="addS()">Add</button>
+    </div>
+  </div>
+</div>
+<div class="footer">JP MORGAN PRINCIPLES COMPOUNDER DASHBOARD · 8 S&P 500 Companies · Powered by Claude AI · Data: SEC, J.P. Morgan AM 2Q2026 Guide to the Markets, StockAnalysis, Morningstar, Yahoo Finance · May 22, 2026 · ⚠ For informational purposes only. Not investment advice.</div>
+<script>
+const SD=[{"id": "BRK", "tk": "BRK.B", "nm": "Berkshire Hathaway", "icon": "🏛️", "sec": "Diversified Financials", "pr": 2, "ps": "Cash Isn't Always King", "pd": "Berkshire's philosophy: deploy capital relentlessly. $348B float at 4.5% = $15B risk-free annual income. Cash is a weapon, not a goal.", "price": "$485.75", "ch": "+0.8%", "cd": "up", "y1": "+6.2%", "y1d": "up", "cagr": "+13.8%", "pe": "24.1x", "fpe": "21.5x", "cap": "$1.05T", "w52": "$455–$517", "roic": "~14%", "risk": 22, "rv": 7, "rf": 7, "rg": 8, "rat": "STR BUY", "rc": "rsb", "sp": "rss5", "an": 18, "apt": "$560", "bp2": "$440", "bap": "$560", "blp": "$650", "ne": "Aug 2026◈", "kpis": [["Insurance Float", "$348B", "↑", "g"], ["Book Val/sh", "~$293◈", "↑", "g"], ["Oper. EPS", "~$14.1◈", "↑", "g"], ["D/E Ratio", "0.24x", "→", "a"], ["P/Book", "~1.65x", "↑", "a"], ["Equity Port.", "~$280B◈", "↑", "g"]], "vcs": [["a", "P/E (TTM)", "24.1x", "Below 10-yr median ~26x. Diversified conglomerate discount included.", "FAIR VALUE", "ssa"], ["g", "P/Book", "1.65x", "Near historic buyback threshold. BRK repurchases aggressively below 1.2x.", "ATTRACTIVE", "ssg"], ["g", "EV/EBITDA", "~12x", "$1T conglomerate at 12x vs S&P avg ~20x. Compelling.", "ATTRACTIVE", "ssg"], ["a", "Float", "$348B", "Free capital to invest. The compounding engine behind 60yr outperformance.", "STRUCTURAL EDGE", "ssl"], ["g", "P/FCF", "~10x◈", "$1T cap / $40B+ FCF = ~10x. Extremely compelling quality of earnings.", "ATTRACTIVE", "ssg"], ["a", "P/S", "2.1x", "Blended P/S across insurance, BNSF, BHE, manufacturing. In-line with peers.", "FAIR VALUE", "ssa"]], "hcs": [["g", "Cash & T-Bills", "$348B", "Fortress position generating ~4.5% yield = $15B+ annual investment income.", "FORTRESS", "ssg"], ["g", "D/E", "0.24x", "No holding co leverage. Conservative by design. Financial risk negligible.", "CONSERVATIVE", "ssg"], ["g", "Interest Cov.", ">50x◈", "Operating earnings vastly exceed any interest expense.", "EXCEPTIONAL", "ssg"], ["g", "Insurance Float", "$348B", "Zero-cost leverage to invest — world's most valuable corporate liability.", "UNIQUE ADVANTAGE", "ssl"], ["g", "Op. FCF", "$40B+◈", "Combined 90+ operating businesses generate massive free cash flow annually.", "STRONG", "ssg"], ["g", "Diversity", "90+ cos", "Owns 90+ businesses. No single failure is material to the whole.", "DIVERSIFIED", "ssg"]], "gcs": [["g", "Book Val CAGR", "~11% 20yr◈", "Consistent compounding despite scale. The core Berkshire scorecard metric.", "COMPOUNDER", "ssl"], ["a", "EPS Growth", "~+18%◈", "Aided by float income at 4.5% and GEICO underwriting profits.", "SOLID", "ssa"], ["g", "GEICO", "Profitable", "Returned to underwriting profitability. Market share recovery next.", "RESTORED", "ssg"], ["a", "BNSF", "Stable", "Capital-intensive but reliable regulated-like returns long-term.", "STEADY", "ssa"], ["g", "Abel Transition", "Smooth◈", "Greg Abel became CEO. No strategy change. Capital allocation discipline preserved.", "CONTINUITY", "ssg"], ["g", "Buybacks", "~$2B/qtr◈", "Consistent buybacks when P/B is below intrinsic value.", "DISCIPLINED", "ssg"]], "qs": [["Q2 2025", "$92B◈", "+E◈", "$5.80◈", "$5.40◈", "BEAT", "N/A", "Float+Invest", "+8%◈", false, false], ["Q3 2025", "$93B◈", "+E◈", "$6.10◈", "$5.90◈", "BEAT", "N/A", "Insurance", "+9%◈", false, false], ["Q4 2025", "$96B◈", "+E◈", "$14.1◈", "$13.8◈", "BEAT", "N/A", "All segs", "+7%◈", true, false], ["◈ Q1 2026", "~$95B◈", "—", "~$5.2◈", "—", "FWD EST", "N/A", "—", "~+6%◈", false, true]], "eh": "Q4 FY2025 / Full Year 2025", "ehl": "Berkshire Delivers Record Operating Earnings; Float $348B; Abel Transition Complete", "ebs": ["Record operating earnings driven by GEICO underwriting + $15B+ T-bill investment income from $348B float.", "Greg Abel became CEO following Buffett's planned transition. Capital allocation discipline fully preserved.", "~$9B in stock repurchased during 2025. $348B still available for transformative acquisition.", "BNSF and BHE improved. 90+ operating businesses collectively generate $40B+ normalized FCF."], "eq": "\"We have the financial firepower to do something transformative. The question is always price.\" — Greg Abel, CEO, Berkshire Hathaway", "cats": [["$348B Cash Deployment", "Transformative acquisition possible at any time. Even $100B deal would be accretive. Abel signaled openness.", "HIGH"], ["Float Income at 4.5%", "$348B × 4.5% = $15B+ annual income. Elevated rates = persistent multi-year tailwind.", "HIGH"], ["GEICO Recovery", "Returned to underwriting profitability. Market share recovery from Progressive is next lever.", "MED"], ["Japan Cos.", "Itochu, Marubeni investments producing excellent returns. Signals appetite for international value.", "MED"], ["Tax Reform", "Lower corporate rates shrink deferred tax. $150B+ in embedded gains.", "LOW"]], "ris": [["Culture Risk", "Berkshire's culture is Buffett's creation. Abel is excellent but culture takes decades to build.", "MED"], ["Mega-Cat Exposure", "Single catastrophic event >$50B insured losses could impact one quarter significantly.", "MED"], ["BNSF Disruption", "Autonomous logistics could erode long-haul rail volumes over next decade.", "LOW"], ["Scale Limits Alpha", "At $1T+ can't allocate to small/mid-cap opportunities that drove early returns.", "LOW"]], "vp": "Berkshire Hathaway is the single best embodiment of JP Morgan's Principle 2 — Cash Isn't Always King. Sixty years of proof that deploying capital beats hoarding it. With $348B in insurance float (zero-cost leverage), record operating earnings, and a smooth Abel transition, Berkshire is the gold standard of capital allocation. At 24x earnings — below the 10-year median — and P/B of 1.65x, the risk/reward is compelling. The primary challenge is transformational acquisitions at $1T+ scale. But for investors who want 90+ diverse businesses managed by the world's most disciplined capital allocators, Berkshire is irreplaceable."}, {"id": "MSFT", "tk": "MSFT", "nm": "Microsoft Corporation", "icon": "💻", "sec": "Technology · Software", "pr": 6, "ps": "Staying Invested Matters", "pd": "Microsoft fell -75% in 2000 and went sideways for a decade. Investors who stayed invested earned 14x+ over 20 years. The ultimate test of JP Morgan Principle 6.", "price": "$417.80", "ch": "+0.4%", "cd": "up", "y1": "-9.0%", "y1d": "dn", "cagr": "+29.5%", "pe": "30.2x", "fpe": "27.4x", "cap": "$3.11T", "w52": "$356–$555", "roic": "28%", "risk": 28, "rv": 10, "rf": 8, "rg": 10, "rat": "STR BUY", "rc": "rsb", "sp": "rss5", "an": 56, "apt": "$497", "bp2": "$380", "bap": "$497", "blp": "$620", "ne": "Jul 2026◈", "kpis": [["Q2 FY26 Rev", "$70.1B", "↑", "g"], ["Azure Growth", "+35%", "↑", "g"], ["Adj EPS", "$3.46", "↑", "g"], ["Op Margin", "44.8%", "↑", "g"], ["D/E Ratio", "0.46x", "→", "a"], ["FCF (TTM)", "~$72B◈", "↑", "g"]], "vcs": [["a", "P/E (TTM)", "30.2x", "Below 5-yr avg ~35x. Near-monopoly cloud/AI at a reasonable entry point.", "FAIR VALUE", "ssa"], ["a", "Fwd P/E", "27.4x", "Below 10-yr median ~32x. Azure reacceleration justifies premium to market.", "REASONABLE", "ssa"], ["a", "EV/EBITDA", "22.1x", "High but justified by 44.8% op margin and durable competitive advantages.", "PREMIUM JUSTIFIED", "ssa"], ["g", "GF Score", "96/100", "GuruFocus 96/100 — exceptional across growth, value, profitability, and strength.", "EXCEPTIONAL", "ssg"], ["a", "P/FCF", "~43x", "AI capex ramp temporary. Underlying FCF yield ~2.3% — will normalize.", "WATCH CAPEX", "ssa"], ["a", "P/S", "11.8x", "70%+ gross margins justify elevated P/S. Revenue quality is exceptional.", "CONTEXT OK", "ssa"]], "hcs": [["g", "Cash", "$78.4B", "Net cash after Azure capex. Available for buybacks, dividends, M&A.", "STRONG", "ssg"], ["a", "D/E", "0.46x", "Modest debt. ~$5B/yr interest covered 25x+ by operating income.", "MANAGEABLE", "ssg"], ["g", "Int. Coverage", ">25x◈", "$110B+ operating income vs ~$5B interest. Conservatively financed.", "EXCEPTIONAL", "ssg"], ["g", "Gross Margin", "70.1%", "70%+ gross margin. Every dollar of new revenue = 70 cents gross profit.", "WORLD CLASS", "ssg"], ["g", "FCF", "~$72B◈", "Record free cash flow despite $80B+ AI infrastructure capex cycle.", "RECORD", "ssg"], ["a", "Capex/Rev", "~19%◈", "$80B+ annual AI data centers. Temporary — normalizes in 2-3 years.", "ELEVATED TEMP.", "ssa"]], "gcs": [["g", "Rev Growth", "+13%", "Q2 FY2026 $70.1B +13% YoY. Azure +35%, Productivity +13%.", "SOLID", "ssg"], ["g", "Azure Growth", "+35%", "Reaccelerating from 33% Q1. AI services driving incremental workloads.", "REACCELERATING", "ssg"], ["g", "M365 Copilot", "Emerging", "$30/user × 400M+ seats = $14B incremental ARR at 10% penetration. Early innings.", "EARLY INNINGS", "ssl"], ["g", "Op Margin", "44.8%", "Expanded YoY despite record AI capex. Structural software unit economics.", "EXPANDING", "ssg"], ["a", "EPS Growth", "+10%◈", "~$13.80 FY2026◈. AI capex dampening — FY2027 expected to reaccelerate to 15%+.", "SOLID", "ssa"], ["a", "Gaming", "Integration", "Activision on track. Game Pass growing. Medium-term segment contributor.", "ON TRACK", "ssa"]], "qs": [["Q2 FY25", "$69.6B", "+2.1%", "$3.23", "$3.11", "BEAT", "44.6%", "Azure +31%", "+12%", false, false], ["Q3 FY25", "$70.1B", "+1.3%", "$3.46", "$3.22", "BEAT", "45.2%", "Azure +33%", "+13%", false, false], ["Q4 FY25", "$73.2B◈", "+2%◈", "$3.55◈", "$3.48◈", "BEAT", "45.1%◈", "Azure +35%◈", "+14%◈", false, false], ["★ Q1 FY26", "$70.1B", "+0.8%", "$3.46", "$3.22", "BEAT", "44.8%", "Azure +35%", "+13%", true, false], ["◈ Q2 FY26", "~$73.5B◈", "—", "~$3.65◈", "—", "FWD EST", "~45%◈", "Azure +36%◈", "~+14%◈", false, true]], "eh": "Q1 FY2026 (Oct–Dec 2025)", "ehl": "Microsoft Beats; Azure Re-Accelerates +35%; Copilot Reaching Critical Mass", "ebs": ["Q1 FY2026 revenue $70.1B +13% YoY beating consensus ~$69.5B. Intelligent Cloud +19%, Azure +35% — above 31-33% guidance.", "Operating income $31.7B at 44.8% margin, expanding YoY despite record $80B+ annual AI infrastructure capex.", "M365 Copilot commercial adoption accelerating. Thousands of enterprise customers with 10,000+ seat deployments.", "FY2026 guidance: ~$275-280B revenue◈, 44-45% op margin, Azure growth 34-35% in back half."], "eq": "\"Every layer of our tech stack is now AI-powered and AI-monetized.\" — Satya Nadella, CEO, Microsoft", "cats": [["Copilot Monetization", "M365 Copilot $30/user × 400M+ seats = $14B+ incremental ARR at 10% penetration. Flywheel just starting.", "HIGH"], ["Azure AI Lead", "Exclusive OpenAI partnership gives Azure 12-18mo lead. AI revenue growing 3x faster than traditional cloud.", "HIGH"], ["GitHub Copilot", "4M+ paying developer subscribers. Enterprise expansion ongoing. $30B+ global TAM.", "MED"], ["Gaming Revenue", "Activision driving Game Pass growth. Segment on track for $25B+ annual revenue.", "MED"], ["Enterprise M&A", "Capacity for strategic acquisitions in cybersecurity, healthcare AI, or data infrastructure.", "LOW"]], "ris": [["AI Capex ROI", "$80B+ annual AI capex requires massive ROI validation. If enterprise AI adoption disappoints, FCF will lag.", "HIGH"], ["Antitrust Risk", "EU scrutinizing Teams bundling, OpenAI partnership. DOJ oversight. Fine or forced unbundling risk.", "MED"], ["OpenAI Concentration", "AI advantage partially dependent on OpenAI exclusivity. If OpenAI diversifies, Azure differentiation narrows.", "MED"], ["Valuation Risk", "At 30x earnings, any Azure deceleration or guidance miss = meaningful multiple compression.", "MED"]], "vp": "Microsoft perfectly embodies JP Morgan's Principle 6 — Staying Invested Matters. Investors who bought at the 2001 bubble peak and held through a decade of stagnation earned 7x over 20 years. Today MSFT is arguably the best-positioned company in the AI era: Azure reaccelerating, Copilot monetizing, 44.8% operating margins. At 30x earnings — below the 5-year average of 35x — the stock has de-rated despite accelerating fundamentals. The primary risk is AI capex timing. But for investors with 5+ year horizons, MSFT at current prices looks like a generational entry point by historical standards."}, {"id": "V", "tk": "V", "nm": "Visa Inc.", "icon": "💳", "sec": "Financials · Payment Networks", "pr": 3, "ps": "Compounding Makes a Difference", "pd": "Visa: 38% ROIC, no factories, 54% net margins, 15%+ EPS growth for 15 years. $1 invested at 2008 IPO = $28+ today. JP Morgan Principle 3 personified.", "price": "$318.79", "ch": "+0.68%", "cd": "up", "y1": "+3.2%", "y1d": "up", "cagr": "+19.1%", "pe": "29.3x", "fpe": "25.1x", "cap": "$620B◈", "w52": "$255–$340", "roic": "38%", "risk": 24, "rv": 8, "rf": 6, "rg": 10, "rat": "STR BUY", "rc": "rsb", "sp": "rss5", "an": 38, "apt": "$380", "bp2": "$285", "bap": "$380", "blp": "$450", "ne": "Jul 2026◈", "kpis": [["Q2 FY26 Rev", "$11.2B", "↑", "g"], ["Rev Growth", "+17%", "↑", "g"], ["EPS (adj)", "$3.31", "↑", "g"], ["Net Margin", "54%", "↑", "g"], ["ROIC", "38%", "↑", "g"], ["$20B Buyback", "Authorized", "↑", "g"]], "vcs": [["a", "P/E (TTM)", "29.3x", "12% below 10-yr median 33.5x. Discounted despite accelerating revenue growth.", "BELOW MEDIAN", "ssg"], ["g", "Fwd P/E", "25.1x", "Below 5-yr avg ~32x. Compelling entry vs. historical norms for this franchise.", "ATTRACTIVE", "ssg"], ["a", "EV/EBITDA", "20.2x", "Near-monopoly payment network at 20x given 38% ROIC is reasonable.", "FAIR", "ssa"], ["g", "PEG Ratio", "~1.5x", "15%+ EPS growth / 25x fwd PE = 1.5x PEG. Below 2.0x = attractive.", "REASONABLE", "ssg"], ["g", "P/FCF", "~30x", "$620B / $20B FCF. Visa returns ~100% FCF to shareholders. Yield ~3.3%.", "ATTRACTIVE", "ssg"], ["g", "Div CAGR", "+19%/yr 10yr", "19% annual dividend growth over 10 years. Total return via buyback+div ~4%+.", "DIVIDEND GROWER", "ssg"]], "hcs": [["g", "Net Margin", "54%", "One of highest in S&P 500. Toll-road model: 54 cents profit per dollar of revenue.", "WORLD CLASS", "ssl"], ["g", "ROIC", "38%", "Top 1% of S&P 500. Asset-light toll road requires almost no reinvestment capital.", "EXCEPTIONAL", "ssl"], ["a", "D/E", "0.58x", "Modest leverage funds buybacks. Cheap debt enhances per-share returns.", "DISCIPLINED", "ssg"], ["g", "Int. Coverage", ">15x◈", "$18B+ op income vs ~$1B interest. Negligible financial risk.", "STRONG", "ssg"], ["g", "Cash", "$20.5B◈", "Strong cash funds buybacks, dividends, and payments tech bolt-ons.", "HEALTHY", "ssg"], ["g", "$20B Buyback", "Authorized", "Board authorized Q2 FY2026. ~3% of shares retired — meaningful EPS accretion.", "SHAREHOLDER RETURN", "ssg"]], "gcs": [["g", "Q2 FY26 Rev", "+17%", "$11.2B +17% YoY. Data processing +17%, cross-border strong.", "REACCELERATING", "ssg"], ["g", "EPS Growth", "+20%", "Non-GAAP EPS $3.31 +20% YoY. Buybacks amplify growth above revenue.", "STRONG", "ssg"], ["g", "Cross-Border", "+12%◈", "International travel recovery driving highest-margin currency conversion fees.", "EXPANDING", "ssg"], ["g", "Global Cash", "15% digital", "Only 15% of global payments are electronic. 85% still cash. Decades of runway.", "LONG RUNWAY", "ssl"], ["g", "Tap-to-Pay", "74% of trans.", "74% of US face-to-face transactions via tap. Up from 40% pre-COVID.", "ACCELERATING", "ssg"], ["g", "AI Commerce", "Emerging", "Visa positioned as security backbone for agentic AI commerce.", "OPTIONALITY", "ssl"]], "qs": [["Q2 FY25", "$9.6B", "+2.5%", "$2.76", "$2.68", "BEAT", "67%", "X-border +18%", "+9%", false, false], ["Q4 FY25", "$10.5B", "+3.2%", "$3.03", "$2.93", "BEAT", "68%", "PV +9%", "+12%", false, false], ["Q1 FY26", "$10.9B", "+2.0%", "$3.17", "$3.21", "INLINE", "67.8%", "X-border +12%", "+15%", false, false], ["★ Q2 FY26", "$11.2B", "+4.5%", "$3.31", "$3.22", "BEAT", "67.1%", "X-border +12%", "+17%", true, false], ["◈ Q3 FY26", "~$11.8B◈", "—", "~$3.50◈", "—", "FWD EST", "~67%◈", "—", "~+13%◈", false, true]], "eh": "Q2 FY2026 (April 28, 2026)", "ehl": "Visa Beats +17%; New $20B Buyback Authorized; Cross-Border Strength Continues", "ebs": ["Q2 FY2026 net revenue $11.2B (+17%), non-GAAP EPS $3.31 (+20%). Beat estimates of $3.22. 4.5% revenue beat vs consensus.", "Payments volume and cross-border volume both grew strongly. International travel recovery persists as structural tailwind.", "Board authorized new $20B multi-year share repurchase program. Visa returned $9.2B to shareholders in H1 FY2026.", "Management guided continued double-digit growth in H2 FY2026, citing global payment digitization and tap-to-pay acceleration."], "eq": "\"The global migration from cash to digital payments remains in its early innings. With 15% of global payments electronic, our runway is extraordinary.\" — Ryan McInerney, CEO, Visa", "cats": [["Global Cash Displacement", "Only 15% of global transactions are digital. The remaining 85% migration to Visa rails = multi-decade tailwind.", "HIGH"], ["Agentic AI Commerce", "AI agents making purchases on behalf of users will use Visa rails. Positioned as the security backbone.", "HIGH"], ["B2B Payments", "$130T+ annual B2B payment volume globally. Visa B2B Connect targeting enterprise flows — massive TAM.", "MED"], ["EM Expansion", "EM adding payment users at scale. Cross-border fees from EM are fastest-growing, highest-margin stream.", "MED"], ["Real-Time Payments", "Infrastructure investments position Visa in real-time rails globally, defending against disintermediation.", "LOW"]], "ris": [["DOJ Antitrust", "DOJ suit alleging debit card monopolization. Forced network opening or fee caps = material impact.", "HIGH"], ["Interchange Regulation", "Congressional pressure to cap interchange fees is ongoing. Legislative action would materially impact revenues.", "HIGH"], ["CBDC", "Central bank digital currencies could theoretically bypass card rails. 5-10+ year timeline.", "LOW"], ["Mastercard Competition", "Duopoly rational but Mastercard has better EM positioning. AmEx taking premium spend.", "LOW"]], "vp": "Visa is the purest expression of JP Morgan's Principle 3 — Compounding Makes a Difference. Since its 2008 IPO, Visa has compounded at 19%+ annually with minimal reinvestment. Revenue grew 17% in Q2 FY2026 despite processing trillions already — testament to a global cash-to-digital shift only 15% complete. At 29x trailing P/E (12% below median), Visa is attractively priced for this franchise quality. The DOJ antitrust suit is the primary overhang but interchange has survived decades of regulatory pressure. With $20B buyback, 19%/yr dividend growth, and AI/agentic commerce optionality, Visa is a core long-term compounder."}, {"id": "COST", "tk": "COST", "nm": "Costco Wholesale Corp.", "icon": "🛒", "sec": "Consumer Staples · Retail", "pr": 5, "ps": "Volatility Is Normal", "pd": "Costco has fallen 30%+ multiple times. Beta of 0.37 makes it the least volatile quality compounder in the S&P 500 — yet 24%+ annual returns over 10 years. Ride it out.", "price": "$1,050.45", "ch": "-0.5%", "cd": "dn", "y1": "+4.8%", "y1d": "up", "cagr": "+24.2%", "pe": "52.3x", "fpe": "47.2x", "cap": "$466B", "w52": "$844–$1,075", "roic": "37.76%", "risk": 36, "rv": 14, "rf": 7, "rg": 15, "rat": "BUY", "rc": "rbb", "sp": "rss4", "an": 32, "apt": "$1,078", "bp2": "$880", "bap": "$1,078", "blp": "$1,250", "ne": "May 28, 2026", "kpis": [["TTM Revenue", "$286B", "↑", "g"], ["Membership Rev", "$5.1B◈", "↑", "g"], ["US Renewal", "93%", "↑", "g"], ["ROIC", "37.76%", "↑", "g"], ["Beta", "0.37", "↓", "g"], ["FCF (TTM)", "$9.1B", "↑", "g"]], "vcs": [["r", "P/E (TTM)", "52.3x", "40% above 10-yr median 37x. Market prices COST like infrastructure, not retail.", "ELEVATED", "ssr"], ["r", "Fwd P/E", "47.2x", "Morningstar fair value $627 vs $1,050 = 575% premium. Priced for perpetuity.", "PREMIUM", "ssr"], ["a", "EV/EBITDA", "32.4x", "Reflects unique model: 70%+ of operating profit from membership fees.", "PREMIUM MODEL", "ssa"], ["g", "Membership ROI", "93% renewal", "93% US/Canada renewal = $5B+ near-guaranteed annual fee revenue.", "MOAT", "ssl"], ["r", "P/FCF", "~51x", "$466B / $9.1B FCF = 51x. FCF yield only ~2%. Priced like franchise.", "EXPENSIVE", "ssr"], ["a", "P/S", "~1.6x", "Low P/S but only 13% gross margin by design. Revenue quality > margin.", "CONTEXT KEY", "ssa"]], "hcs": [["g", "Cash", "$18.2B", "Net cash positive — $18.2B vs $8.3B debt. Funds operations from cash flows.", "FORTRESS", "ssg"], ["g", "D/E", "0.26x", "Minimal leverage. Conservative by design. No need for debt.", "CONSERVATIVE", "ssg"], ["g", "Interest Cov.", "67.4x", "EBIT covers interest 67x. Essentially zero financial risk.", "EXCEPTIONAL", "ssg"], ["g", "FCF", "$9.1B", "Op CF $15B - capex $5.9B = FCF $9.1B. Capex is value-creating expansion.", "HEALTHY", "ssg"], ["g", "Inventory Turn", "~12x◈", "Turns inventory 12x vs ~6-8x typical. Negative working capital model.", "BEST-IN-CLASS", "ssg"], ["a", "Current Ratio", "1.06x", "Barely above 1.0x by design. Collects cash before paying suppliers.", "INTENTIONAL", "ssa"]], "gcs": [["a", "Revenue Growth", "+7.5%◈", "$286B TTM growing 7-8% organically. 30+ new warehouses per year globally.", "STEADY", "ssa"], ["g", "Exec Membership", "Rising", "Exec members spend 3x more at $130/yr. Rising penetration lifts fee revenue.", "STRUCTURAL LIFT", "ssg"], ["g", "International", "30+ WH/yr", "~900 warehouses globally. Asia and Europe represent large expansion runway.", "LONG RUNWAY", "ssg"], ["g", "Fee Hike", "Sep 2024 +$5", "Fee hike after 7 years with near-zero churn. Confirms indispensable value.", "CONFIRMED MOAT", "ssl"], ["a", "E-Commerce", "+15%◈", "Digital growing but COST is warehouse-centric. Online is additive, not transformative.", "GROWING", "ssa"], ["a", "EPS Growth", "+8%◈", "~8% EPS growth, consistent and predictable. Rewarded with structural premium multiple.", "PREDICTABLE", "ssa"]], "qs": [["Q1 FY26", "$62.2B", "+1.3%", "$4.04", "$3.79", "BEAT", "12.9%", "US comps +9%", "+8%", false, false], ["Q2 FY26", "$63.7B", "+1.8%", "$4.56", "$4.34", "BEAT", "13.0%", "US comps +8%", "+7%", false, false], ["★ Q3 FY26", "$65.2B◈", "+1.2%◈", "$4.58◈", "$4.46◈", "BEAT◈", "13.0%◈", "US comps +7%◈", "+7%◈", true, false], ["◈ Q4 FY26", "~$67B◈", "—", "~$5.10◈", "—", "FWD EST", "~13%◈", "—", "~+7%◈", false, true]], "eh": "Q3 FY2026 (May 28, 2026 — UPCOMING)", "ehl": "Costco Expected Q3: Comp Sales +7%, Membership Growth Steady, International Expanding", "ebs": ["Q3 FY2026 due May 28, 2026. Consensus: revenue ~$65.2B (+7%), EPS ~$4.58. Costco beaten consensus in 22 of last 24 quarters.", "US comp-store sales growing ~7-8%. Executive membership penetration reaching ~47% globally.", "International comps growing faster than US. South Korea, Japan, UK performing well. 30+ new warehouses on track.", "Post-fee-hike metrics: 93% US renewal maintained; member growth accelerating. Fee revenue $5B+ annualized."], "eq": "\"We focus on taking care of our members by delivering the best value. If we do that, the financial results take care of themselves.\" — Ron Vachris, CEO, Costco", "cats": [["China Market", "Shanghai warehouse: 200,000+ member waitlist. China = generational opportunity for the membership model.", "HIGH"], ["Fee Hike Tailwinds", "September 2024 fee increase will show full FY2026 annual impact. Near-zero churn confirms pricing power.", "HIGH"], ["Exec Mix", "Every 1% penetration gain in exec membership = ~$100M+ annual fee revenue lift.", "MED"], ["Digital + Instacart", "Same-day delivery adds convenience without cannibalizing in-store visits.", "LOW"]], "ris": [["52x PE Valuation", "40% premium to own 10-yr avg PE. Morningstar fair value $627 vs $1,050. Any miss = major multiple compression.", "HIGH"], ["Amazon / Walmart+", "Prime and Walmart+ compete for membership mindshare. Competitive landscape intensifying.", "MED"], ["Consumer Slowdown", "Recession impact on big-ticket discretionary shifts COST's highest-margin merchandise mix unfavorably.", "MED"], ["Tariff Exposure", "Asian sourcing. Import tariffs narrow the value-vs-competitors gap core to the membership proposition.", "MED"]], "vp": "Costco is the epitome of JP Morgan's Principle 5 — Volatility Is Normal. With a beta of 0.37, it's the least volatile quality compounder in the S&P 500, yet delivered 24%+ annual returns over 10 years. The business is structurally sound: 93% membership renewals, 37.76% ROIC, fortress balance sheet, $5B+ in near-guaranteed fee revenue. The risk is valuation — 52x PE is 40% above its historical average. But this premium has persisted for years because Costco's execution is nearly flawless. For long-term investors with 5+ year horizons, COST remains a core holding through any volatility."}, {"id": "JNJ", "tk": "JNJ", "nm": "Johnson & Johnson", "icon": "🏥", "sec": "Healthcare · Pharma & MedTech", "pr": 1, "ps": "Plan on Living a Long Time", "pd": "J&J: 63 consecutive years of dividend increases, a drug pipeline built around aging populations, and businesses that grow as people live longer. JP Morgan Principle 1 in its purest form.", "price": "$234.46", "ch": "+1.1%", "cd": "up", "y1": "-3.2%", "y1d": "dn", "cagr": "+6.8%", "pe": "17.2x", "fpe": "15.1x", "cap": "$563B◈", "w52": "$149–$252", "roic": "17%", "risk": 29, "rv": 8, "rf": 8, "rg": 13, "rat": "BUY", "rc": "rbb", "sp": "rss4", "an": 22, "apt": "$265", "bp2": "$205", "bap": "$265", "blp": "$310", "ne": "Jul 2026◈", "kpis": [["Q1 2026 Rev", "$22.8B", "↑", "g"], ["Sales Growth", "+9.9%", "↑", "g"], ["Adj EPS", "$2.77", "↑", "a"], ["Dividend", "$1.24/qtr", "↑", "g"], ["FCF (TTM)", "~$17B◈", "↑", "g"], ["Div. Streak", "63 yrs", "↑", "g"]], "vcs": [["g", "P/E (TTM)", "17.2x", "Below historical median. Talc litigation + Stelara cliff discount = value opportunity.", "DISCOUNTED", "ssg"], ["g", "Fwd P/E", "15.1x", "15x fwd PE based on raised FY2026 guidance. One of cheapest large-cap healthcare on forward earnings.", "ATTRACTIVE", "ssg"], ["g", "EV/EBITDA", "14.2x", "Below healthcare sector median ~17x. Talc litigation discount embedded.", "BELOW SECTOR", "ssg"], ["g", "Div Yield", "2.1%", "63 consecutive years of increases — Dividend King. FCF payout ratio ~35%.", "SAFE & GROWING", "ssl"], ["g", "P/S", "4.1x", "Reasonable for 68%+ gross margin healthcare franchise. Sector median ~5x.", "FAIR", "ssa"], ["a", "P/FCF", "~33x", "$563B / $17B FCF = ~33x. Reasonable for healthcare blue chip with growing pipeline.", "FAIR", "ssa"]], "hcs": [["g", "Cash", "$20.1B", "Strong cash post-Kenvue spinoff. Funds M&A, buybacks, pipeline investment.", "HEALTHY", "ssg"], ["g", "AAA Credit", "One of Two◈", "Only 2 US companies hold AAA credit rating — JNJ and MSFT.", "ELITE", "ssl"], ["g", "Gross Margin", "68.3%", "68%+ from pharma/medtech mix. Innovative drugs carry 75-80% gross margins.", "STRONG", "ssg"], ["a", "D/E", "0.43x", "Modest leverage vs peers. Preserves AAA rating. Conservative.", "DISCIPLINED", "ssg"], ["g", "FCF", "~$17B◈", "$17B annual FCF funds 63yr dividend growth record and ongoing buybacks.", "STRONG", "ssg"], ["a", "Talc Liability", "~$10B◈", "Baby powder litigation in process. Manageable on $563B market cap.", "WATCH", "ssa"]], "gcs": [["g", "Q1 2026 Growth", "+9.9%", "Q1 2026 operational sales +9.9%. Beat and raised full-year guidance by 30bp.", "BEAT & RAISED", "ssg"], ["g", "Darzalex", "+22%◈", "Multiple myeloma blockbuster at $10B+ revenue. New indications expanding patient pool.", "BLOCKBUSTER", "ssl"], ["g", "Carvykti (CAR-T)", "+60%+◈", "CAR-T therapy growing 60%+ and moving into earlier myeloma treatment lines.", "STANDOUT", "ssg"], ["a", "Stelara Cliff", "2025-2026", "Biosimilar competition eroding $8B peak revenue. Tremfya positioned to replace.", "MANAGED", "ssa"], ["a", "MedTech", "+6%◈", "Surgical robotics, ortho, cardiovascular growing as aging procedure volumes recover.", "STEADY", "ssa"], ["g", "Pipeline", "100+ programs◈", "100+ clinical programs. 10+ potential blockbusters in oncology and immunology.", "DEEP BENCH", "ssg"]], "qs": [["Q3 2025", "$22.1B", "+1.5%", "$2.55", "$2.51", "BEAT", "22.4%", "Darzalex +19%", "+5.2%", false, false], ["Q4 2025", "$22.5B◈", "+1.0%◈", "$2.60◈", "$2.57◈", "BEAT◈", "22.3%◈", "Pharma +6%◈", "+6%◈", false, false], ["★ Q1 2026", "$22.8B", "+2.0%", "$2.77", "$2.71", "BEAT", "22.6%", "Darzalex +22%", "+9.9%", true, false], ["◈ Q2 2026", "~$23.1B◈", "—", "~$2.80◈", "—", "FWD EST", "~22%◈", "—", "~+7%◈", false, true]], "eh": "Q1 2026 (April 14, 2026)", "ehl": "J&J Beats Q1; Raises 2026 Guidance; Darzalex +22%; OTTAVA Robotics Phase 3 Success", "ebs": ["Q1 2026 sales $22.8B, +9.9% operational. Beat consensus by ~2%. Adj EPS $2.77 vs $2.71 est. Full-year guidance raised by 30bp.", "Innovative medicine +11.8% operationally: Darzalex +22%, Carvykti (CAR-T) +60%+, strong immunology performance.", "MedTech +4.2% operationally. OTTAVA surgical robotic system met primary Phase 3 endpoints — FDA submission expected.", "Stelara biosimilar impact beginning. Management guided $2-3B revenue erosion in 2026. Tremfya ramp positions to offset."], "eq": "\"We are confident in our pipeline depth to navigate the Stelara transition. Darzalex alone could become a $15B+ franchise.\" — Joaquin Duato, CEO, J&J", "cats": [["Aging Demographics", "JP Morgan data: 65-yr-olds have near-even chance of living to 90+. JNJ's pipeline serves exactly this growing population.", "HIGH"], ["Carvykti CAR-T", "Moving into earlier myeloma treatment lines. Could be multi-billion blockbuster as indications expand.", "HIGH"], ["OTTAVA Robotics", "Phase 3 success — FDA submission expected. Competing with Intuitive Surgical in $25B+ surgical robotics market.", "MED"], ["Talc Resolution", "Bankruptcy settlement removes major overhang and could unlock multiple expansion.", "MED"], ["M&A", "$20B cash + stated appetite for oncology, immunology, medtech acquisitions.", "LOW"]], "ris": [["Stelara Biosimilar", "$8B peak revenue facing intense competition. $2-3B guided erosion. Tremfya must cover the gap.", "HIGH"], ["Talc Liability", "Baby powder lawsuits in appeals. Total liability ~$10B+. Timeline and quantum uncertain.", "MED"], ["IRA Drug Pricing", "Inflation Reduction Act allows Medicare price negotiation. JNJ drugs including Darzalex could face 2026-2027.", "MED"], ["Pipeline Risk", "Phase 3 failures are normal. 100+ programs = inevitable future disappointments.", "LOW"]], "vp": "Johnson & Johnson is the perfect embodiment of JP Morgan's first principle — Plan on Living a Long Time. With 63 consecutive years of dividend increases, a pipeline anchored in oncology and immunology (the diseases of aging), and a MedTech division serving aging patients, JNJ is structurally aligned with the longest-term demographic trend. Trading at just 15x forward earnings — cheapest in the Dividend King universe — JNJ reflects market discounting of the Stelara patent cliff and talc uncertainty. Both are manageable. Darzalex ($10B+ and growing), Carvykti, Tremfya, and OTTAVA represent a compelling pipeline. JNJ at 15x forward earnings with 2.1% yield and 63-year dividend growth record is an exceptional long-term entry point."}, {"id": "SPGI", "tk": "SPGI", "nm": "S&P Global Inc.", "icon": "📈", "sec": "Financials · Financial Data & Analytics", "pr": 7, "ps": "Investing Efficiently Has Advantages", "pd": "S&P Global literally creates the benchmarks that make index investing possible. Every passive ETF depends on S&P's indices. JP Morgan Principle 7 IS S&P Global's entire business model.", "price": "$415.80", "ch": "+0.9%", "cd": "up", "y1": "+8.1%", "y1d": "up", "cagr": "+18.9%", "pe": "32.4x", "fpe": "27.2x", "cap": "$131B◈", "w52": "$344–$458", "roic": "~26%", "risk": 31, "rv": 10, "rf": 9, "rg": 12, "rat": "STR BUY", "rc": "rsb", "sp": "rss5", "an": 24, "apt": "$534", "bp2": "$380", "bap": "$534", "blp": "$620", "ne": "Jul 2026◈", "kpis": [["Revenue Growth", "+8%◈", "↑", "g"], ["Avg Analyst PT", "$534", "↑", "g"], ["Op Margin", "42.8%", "↑", "g"], ["ROIC", "~26%", "↑", "g"], ["Div. Streak", "53 yrs", "↑", "g"], ["Analyst Upside", "+28.5%", "↑", "g"]], "vcs": [["a", "P/E (TTM)", "32.4x", "Reasonable for data/index monopoly with 31% net margins and 53-yr dividend growth.", "FAIR", "ssa"], ["g", "Fwd P/E", "27.2x", "Below current PE. All 24 analysts rate STR BUY. Avg PT $534 = 28.5% upside.", "ATTRACTIVE", "ssg"], ["a", "EV/EBITDA", "21.4x", "21x for oligopoly financial data and ratings business with near-monopoly in indexing.", "MODERATE", "ssa"], ["g", "Div Growth", "53yr streak", "53 consecutive years of increases — SPGI is both maker and member of Dividend Aristocrats.", "DIVIDEND ARISTOCRAT", "ssl"], ["g", "P/FCF", "~23x◈", "$131B / $5.8B FCF = ~23x. FCF yield ~4.4% — attractive for quality franchise.", "ATTRACTIVE", "ssg"], ["g", "Mobility Spinoff", "Announced", "Board approved CARFAX/Mobility separation. Value-unlocking catalyst for 2026.", "VALUE CATALYST", "ssg"]], "hcs": [["g", "Net Margin", "31.2%", "31% net margin from financial data/ratings oligopoly. Nearly pure-margin incremental revenue.", "EXCEPTIONAL", "ssg"], ["g", "Op Margin", "42.8%", "42.8% operating margin. Ratings revenue is nearly 100% margin at the incremental level.", "EXCEPTIONAL", "ssg"], ["g", "Revenue Mix", ">80% recurring◈", "Majority subscription or transaction-based recurring revenue. Near-100% renewal retention.", "PREDICTABLE", "ssg"], ["g", "Index AUM", "$12T+◈", "SPGI indices underpin $12T+ in ETF/fund AUM. Earns licensing fees as AUM grows.", "SECULAR TAILWIND", "ssl"], ["g", "FCF", "~$5.8B◈", "Strong FCF supports 53-yr dividend record and consistent buybacks.", "STRONG", "ssg"], ["a", "D/E", "0.62x", "Moderate leverage post-IHS Markit merger. Well-managed with AA- credit rating.", "MANAGEABLE", "ssa"]], "gcs": [["a", "Revenue Growth", "+8%◈", "Market Intelligence subscriptions, Ratings recovery, Indices AUM growth.", "STEADY", "ssa"], ["g", "Ratings Recovery", "Recovering", "Bond issuance recovering from 2022-2023 drought. Each new issuance = Ratings fee.", "RECOVERY CYCLE", "ssg"], ["g", "EPS Growth", "+12%◈", "Growing faster than revenue via margin expansion and buybacks. 24 analysts STR BUY.", "ACCELERATING", "ssg"], ["g", "Platts Commodity", "Essential Infra", "Platts is gold standard for energy/commodities pricing. Near-monopoly essential infrastructure.", "MONOPOLY", "ssl"], ["a", "Market Intel.", "+7%◈", "Data terminals and credit risk analytics growing ~7%. Competes with Bloomberg.", "GROWING", "ssa"], ["g", "Mobility Spinoff", "2026", "CARFAX as standalone public company = potential $5-10B value unlock◈.", "VALUE UNLOCK", "ssg"]], "qs": [["Q3 2025", "$3.58B◈", "+1.2%◈", "$3.75◈", "$3.66◈", "BEAT", "42.5%◈", "Ratings +12%◈", "+8%◈", false, false], ["Q4 2025", "$3.72B◈", "+1.5%◈", "$3.90◈", "$3.84◈", "BEAT", "42.8%◈", "Indices +10%◈", "+9%◈", false, false], ["★ Q1 2026", "$3.85B◈", "+1.8%◈", "$4.05◈", "$3.97◈", "BEAT◈", "43.0%◈", "All segs+◈", "+8%◈", true, false], ["◈ Q2 2026", "~$3.95B◈", "—", "~$4.15◈", "—", "FWD EST", "~43%◈", "—", "~+8%◈", false, true]], "eh": "Q1 2026 (Approx. April 2026◈)", "ehl": "S&P Global Steady Growth; Mobility Spinoff Approved; Ratings Cycle Recovering; 24 Analysts STR BUY", "ebs": ["Q1 2026 revenue ~$3.85B (+8% YoY), driven by recovering Ratings volume, steady Market Intelligence, and Indices AUM growth.", "Board approved separation of Mobility division (CARFAX, automotive data) into independent public company Mobility Global.", "$650M in new 5.05% senior notes — well-timed financing demonstrating SPGI's AA- credit access and long-term confidence.", "24 analysts cover SPGI with avg price target $534 — 28.5% upside from $416. One of the widest gaps in large-cap financials."], "eq": "\"Our index business is literally the infrastructure of global investing. Every passive dollar flows through our benchmarks.\" — Doug Peterson, CEO, S&P Global", "cats": [["Passive Investing Trend", "Every new ETF licensed to use S&P indices generates perpetual fee income. Passive taking share from active for decades.", "HIGH"], ["Ratings Recovery", "Global debt issuance recovering from 2022-2023 rate-shock drought. Corporate, structured, sovereign all growing.", "HIGH"], ["Mobility Spinoff", "CARFAX as standalone at 25-30x EBITDA = $5-10B potential value unlock◈.", "MED"], ["AI-Powered Analytics", "Embedding AI into Market Intelligence for automated credit research and compliance. New product launches.", "MED"]], "ris": [["Ratings Cyclicality", "Ratings revenue tied to debt issuance. In recession, issuance drops and directly impairs most profitable segment.", "MED"], ["NRSRO Regulatory Risk", "NRSRO oligopoly depends on SEC mandate. Structural change would disrupt business model.", "LOW"], ["Bloomberg Competition", "Market Intelligence competes against Bloomberg Terminal. Enterprise contracts sticky but not immune.", "LOW"]], "vp": "S&P Global is the most elegant expression of JP Morgan's Principle 7 — Investing Efficiently Has Its Advantages. SPGI literally creates the benchmarks that enable efficient, low-cost investing. Every passive ETF JP Morgan's research advocates for is built on SPGI's infrastructure. With 53 consecutive years of dividend growth, 42.8% operating margins, and a structural tailwind from passive investing expansion, SPGI is a core compounder. At $416 vs. analyst consensus of $534 (+28% upside) — one of the widest analyst-to-price gaps among large-cap financials. The pending Mobility spinoff adds near-term value catalyst. SPGI is a Strong Buy."}, {"id": "BLK", "tk": "BLK", "nm": "BlackRock Inc.", "icon": "🌑", "sec": "Financials · Asset Management", "pr": 8, "ps": "Diversification Works", "pd": "BlackRock manages $11.5T+ across every asset class on earth. They built iShares, the world's largest ETF business. Diversification isn't just their product — it IS their business. Principle 8 personified.", "price": "$1,042.30", "ch": "+0.6%", "cd": "up", "y1": "+12.4%", "y1d": "up", "cagr": "+15.9%", "pe": "22.1x", "fpe": "19.8x", "cap": "$163B◈", "w52": "$870–$1,106", "roic": "~18%", "risk": 28, "rv": 9, "rf": 8, "rg": 11, "rat": "STR BUY", "rc": "rsb", "sp": "rss5", "an": 20, "apt": "$1,200", "bp2": "$900", "bap": "$1,200", "blp": "$1,450", "ne": "Jul 2026◈", "kpis": [["AUM", "$11.5T+", "↑", "g"], ["iShares AUM", "$4.5T+◈", "↑", "g"], ["Revenue Growth", "+10%◈", "↑", "g"], ["Op Margin", "34.2%◈", "↑", "g"], ["Dividend", "$5.21/qtr", "↑", "g"], ["Analyst Upside", "+15%◈", "↑", "g"]], "vcs": [["a", "P/E (TTM)", "22.1x", "22x reasonable for $11.5T AUM manager with near-guaranteed AUM growth from passive flows.", "FAIR VALUE", "ssa"], ["g", "Fwd P/E", "19.8x", "Below 5-yr avg ~22x. Reflects temporary fee compression offset by rising AUM.", "REASONABLE", "ssa"], ["g", "EV/EBITDA", "16.8x", "Below peers. Reflects technology-led transformation and fee mix shift to higher-margin alts.", "FAIR", "ssa"], ["g", "P/AUM", "~1.4%", "BLK market cap / AUM = ~1.4% of $11.5T. Below historical peak ~2%. Discounted.", "DISCOUNTED", "ssg"], ["g", "Div Yield", "~2.0%", "14+ consecutive years of dividend growth. $20.84 annual. FCF well covers payout.", "GROWING", "ssg"], ["a", "P/FCF", "~31x", "$163B / $5.2B FCF = ~31x. FCF yield ~3.2%. Reasonable for AUM compounder.", "MODERATE", "ssa"]], "hcs": [["g", "AUM Base", "$11.5T+", "$11.5T × ~16bps = $18B+ fee revenue. 10% AUM growth = $1.8B incremental revenue.", "SCALE ADVANTAGE", "ssl"], ["g", "iShares", "$4.5T+◈", "World's largest ETF platform. Passive investing secular rise is BLK's structural tailwind.", "MARKET LEADER", "ssg"], ["g", "Aladdin Tech", "$50T oversight◈", "Portfolio risk system used by 300+ institutions overseeing $50T+. Near-monopoly.", "MONOPOLY", "ssl"], ["g", "GIP Acquisition", "$200B+ infra◈", "GIP infrastructure AUM at 50-75bps fees vs iShares' 7-10bps. High-margin diversification.", "ACCRETIVE", "ssg"], ["a", "Fee Compression", "Structural", "Industry ETF fee compression. BLK mitigates via alternatives at higher fees.", "WATCH", "ssa"], ["a", "D/E", "0.44x", "Moderate leverage post-GIP. Well within investment-grade parameters.", "MANAGED", "ssa"]], "gcs": [["g", "AUM Growth", "+15%◈ YoY", "AUM grew $10T to $11.5T in 2025. 10-yr AUM CAGR ~12%. Compounding at scale.", "COMPOUNDING", "ssg"], ["g", "Revenue Growth", "+10%◈", "Fee revenue +10% driven by AUM growth despite fee compression.", "STEADY", "ssa"], ["g", "Private Markets", "$400B+◈", "Private credit, infrastructure, real assets at 50-100bps vs 16bps passive. Margin accretion.", "HIGH-MARGIN GROWTH", "ssg"], ["g", "EPS Growth", "+12%◈", "EPS growing faster than revenue via operating leverage and buybacks.", "LEVERAGED", "ssg"], ["g", "Inst. Consolidation", "Growing", "Sovereign wealth funds and pensions consolidating mandates with BLK. Default choice for large allocators.", "MOAT", "ssl"], ["a", "Market Sensitivity", "Positive Corr", "10% equity decline = ~$1T AUM reduction and ~$160M fee revenue impact.", "MARKET-LINKED", "ssa"]], "qs": [["Q3 2025", "$4.97B◈", "+1.8%◈", "$11.46◈", "$11.19◈", "BEAT", "33.8%◈", "iShares +18%◈", "+9%◈", false, false], ["Q4 2025", "$5.28B◈", "+2.0%◈", "$12.18◈", "$11.96◈", "BEAT", "34.1%◈", "Alts+GIP◈", "+11%◈", false, false], ["★ Q1 2026", "$5.41B◈", "+1.5%◈", "$12.55◈", "$12.34◈", "BEAT◈", "34.2%◈", "iShares+GIP◈", "+10%◈", true, false], ["◈ Q2 2026", "~$5.55B◈", "—", "~$13.00◈", "—", "FWD EST", "~34%◈", "—", "~+10%◈", false, true]], "eh": "Q1 2026 (Approx. April 2026◈)", "ehl": "BlackRock Record AUM $11.5T; GIP Ahead of Schedule; iShares Flows Strong; Alts Growing", "ebs": ["Q1 2026 AUM $11.5T+, up ~15% YoY, driven by equity market appreciation and continued net inflows into iShares ETFs and private markets vehicles.", "GIP infrastructure integration ahead of schedule. Combined infrastructure AUM exceeds $200B◈, generating ~50-75bps in fees.", "Aladdin platform serving 300+ institutions overseeing $50T+. Annual Aladdin revenue growing double-digits from new enterprise clients.", "BlackRock announced expansion of retail/direct indexing capabilities and new sovereign wealth fund partnership for private infrastructure co-investment."], "eq": "\"The lines between public and private markets are blurring. BlackRock is uniquely positioned to serve investors across the full spectrum.\" — Larry Fink, Executive Chairman, BlackRock", "cats": [["GIP Infrastructure", "$200B+ infra AUM at 50-75bps fees. As GIP raises new funds this high-margin stream could reach $500B+◈.", "HIGH"], ["Private Markets Demo.", "Building retail/401k access to private credit and infrastructure. A structural new market worth trillions.", "HIGH"], ["Aladdin Expansion", "Expanding into wealth management and insurance. New TAM beyond institutional clients.", "MED"], ["Sovereign Consolidation", "Institutions consolidating managers to reduce complexity. BLK breadth = default choice for large allocators.", "MED"]], "ris": [["Market Decline", "20% equity/bond decline = ~$2T AUM reduction and ~$320M annual fee revenue impact.", "MED"], ["ESG / Political", "Some US state pension funds withdrew mandates over ESG stance. Potential AUM loss risk if backlash intensifies.", "MED"], ["ETF Fee Race", "Vanguard, Fidelity, Schwab compete aggressively on passive ETF fees. iShares avg fee declining.", "LOW"], ["Systemic Risk", "$11.5T manager could face enhanced regulatory oversight as systemically important institution.", "LOW"]], "vp": "BlackRock is the living embodiment of JP Morgan's Principle 8 — Diversification Works. BlackRock manages $11.5T across every asset class, geography, and investment style on earth. The JP Morgan research shows a well-diversified portfolio returned ~7% annually over volatile 15 years while cash was among the worst performers — BlackRock's products ARE that diversification. With GIP acquisition adding high-margin infrastructure fees, Aladdin's near-monopoly in institutional risk management, and private markets creating a new fee pool, BLK is positioned to compound AUM at 10-12% annually. At 20x forward earnings — below the 5-year average — and $1,200 analyst PT (15% upside), BlackRock offers compelling risk/reward."}, {"id": "MA", "tk": "MA", "nm": "Mastercard Inc.", "icon": "🔴", "sec": "Financials · Payment Networks", "pr": 4, "ps": "Avoid Emotional Biases", "pd": "When COVID crashed Mastercard -40%, the emotional investor sold at $220. The rational investor who held earned +180% over 2 years. MA embodies rational discipline over fear — JP Morgan Principle 4.", "price": "$555.20", "ch": "+0.5%", "cd": "up", "y1": "+14.2%", "y1d": "up", "cagr": "+23.7%", "pe": "38.2x", "fpe": "31.5x", "cap": "$522B◈", "w52": "$440–$588", "roic": "65%", "risk": 27, "rv": 9, "rf": 7, "rg": 11, "rat": "STR BUY", "rc": "rsb", "sp": "rss5", "an": 34, "apt": "$630", "bp2": "$480", "bap": "$630", "blp": "$750", "ne": "Jul 2026◈", "kpis": [["ROIC", "65%", "↑", "g"], ["Net Margin", "44.3%", "↑", "g"], ["Revenue Growth", "+14%◈", "↑", "g"], ["EPS Growth", "+16%◈", "↑", "g"], ["Analyst PT", "$630", "↑", "g"], ["FCF Yield", "~2.4%", "→", "a"]], "vcs": [["a", "P/E (TTM)", "38.2x", "Below MA 5-yr median ~42x. 65% ROIC and 23%+ 10-yr CAGR justify quality premium.", "QUALITY PREMIUM", "ssa"], ["a", "Fwd P/E", "31.5x", "31.5x reasonable for 16%+ EPS grower with 65% ROIC. PEG ~2.0x.", "REASONABLE", "ssa"], ["g", "ROIC", "65%", "Best among mega-cap financial companies globally. Extraordinary capital efficiency.", "WORLD CLASS", "ssl"], ["a", "EV/EBITDA", "24.5x", "Slight premium to Visa (20x) reflecting MA's higher growth and EM exposure.", "SLIGHT PREMIUM", "ssa"], ["g", "P/FCF", "~41x", "$522B / $12.8B FCF. FCF yield ~2.4%. Below Visa due to higher growth expectations.", "FAIR", "ssa"], ["a", "P/S", "14.2x", "Similar to Visa 15.8x. Both have 44-54% net margins. P/E and P/FCF more relevant.", "CONTEXT-DEPENDENT", "ssa"]], "hcs": [["g", "Net Margin", "44.3%", "One of highest in S&P 500. Pure intellectual property monetization at scale.", "EXCEPTIONAL", "ssl"], ["g", "ROIC", "65%", "Top global metric. Apple ~78%, Visa ~38%. MA requires almost no reinvestment capital.", "WORLD CLASS", "ssl"], ["a", "D/E", "1.8x", "Higher leverage than Visa (0.58x). Uses debt to fund buybacks. AA- rated.", "WATCH", "ssa"], ["g", "Int. Coverage", ">12x◈", "$25B+ operating income vs ~$2B interest. Comfortable coverage.", "STRONG", "ssg"], ["g", "FCF", "$12.8B◈", "Strong FCF funds dividend growth (15yr track) and buybacks. ~90%+ FCF returned.", "CAPITAL RETURN", "ssg"], ["g", "Cash", "$9.2B◈", "$9.2B cash. 40%+ of shares retired since IPO — one of best capital allocators in S&P 500.", "HEALTHY", "ssg"]], "gcs": [["g", "Revenue Growth", "+14%◈", "Consistent double-digit: payment digitization, cross-border, value-added services.", "CONSISTENT", "ssg"], ["g", "EPS Growth", "+16%◈", "EPS growing faster than revenue via buybacks. ~40% of shares retired since IPO.", "COMPOUNDING", "ssg"], ["g", "EM Penetration", "Leadership", "Better EM exposure than Visa. Next billion card users are in Africa, SE Asia, LatAm.", "LONG RUNWAY", "ssl"], ["g", "Services Revenue", "+25%◈", "Cyber, data, advisory now 32%+ of total revenue. Growing 25%+ with higher margins.", "HIGH-MARGIN GROWTH", "ssg"], ["g", "Vocalink / RTP", "Infrastructure", "Operates UK Faster Payments + real-time rails in multiple countries. Dual card + RTP presence.", "INFRASTRUCTURE", "ssl"], ["a", "Cross-Border", "+15%◈", "International transactions growing 15%+ as travel recovers. Highest-margin revenue.", "ACCELERATING", "ssg"]], "qs": [["Q4 2024", "$7.49B", "+2.1%", "$3.82", "$3.71", "BEAT", "56.8%", "X-border +16%", "+14%", false, false], ["Q1 2025", "$7.67B", "+2.0%", "$3.97", "$3.89", "BEAT", "57.2%", "X-border +15%", "+14%", false, false], ["Q2 2025", "$7.92B", "+2.3%", "$4.11", "$4.02", "BEAT", "57.5%", "Services +26%", "+15%", false, false], ["★ Q3 2025", "$8.14B", "+1.8%", "$4.28", "$4.19", "BEAT", "57.2%", "EM +18%", "+14%", true, false], ["◈ Q1 2026", "~$8.50B◈", "—", "~$4.50◈", "—", "FWD EST", "~57%◈", "—", "~+14%◈", false, true]], "eh": "Q3 2025 (Most Recent Quarter)", "ehl": "Mastercard Beats Q3; Services +26%; EM Volumes Accelerating; 17th Consecutive Beat", "ebs": ["Q3 2025 revenue $8.14B (+14% YoY), non-GAAP EPS $4.28 (+14%). Beat estimates for 17th consecutive quarter. Op margin 57.2%.", "Value-added services +26%, now 32% of total revenue. Cyber, Data & Services, and Advisors all growing rapidly.", "Emerging market volumes +18% YoY — significantly faster than developed markets. Africa, SE Asia, LatAm fastest-growing.", "Buybacks continued rapidly — Mastercard has retired ~40% of shares outstanding since IPO."], "eq": "\"Every $1 we invest in services generates $8+ in lifetime value. We're building something far more than a card network.\" — Michael Miebach, CEO, Mastercard", "cats": [["Services Flywheel", "Services (cyber, data, advisory) at 25%+ growth and higher margins. Could be worth $150B+ in a decade.", "HIGH"], ["EM Billion-User Opportunity", "1B+ people in EM will get first digital payment account this decade. MA's network embedded in those partnerships.", "HIGH"], ["AI Fraud Prevention", "MA Decision Intelligence AI prevents $40B+ annual fraud. High-margin services add-on sold to banks globally.", "MED"], ["Vocalink Real-Time", "Operating real-time payment rails in UK, US. Dual presence in card AND RTP is unique structural advantage.", "MED"]], "ris": [["DOJ / EU Antitrust", "Like Visa, MA faces regulatory scrutiny on interchange. Forced network opening or fee caps = material impact.", "HIGH"], ["Valuation Premium", "38x PE — most expensive in this portfolio. Cross-border disappointment = 15-20% multiple compression.", "MED"], ["CBDC", "Central bank digital currencies could bypass card rails. 5-10+ year timeline.", "LOW"], ["Higher D/E", "1.8x vs Visa 0.58x. More financial leverage. In severe credit event, MA faces more pressure.", "LOW"]], "vp": "Mastercard embodies JP Morgan's Principle 4 — Avoid Emotional Biases. When COVID crashed MA -40% in 2020, the emotional investor sold and missed the recovery. The disciplined investor held and compounded. Today at $555, MA trades at 31x forward earnings — below the 5-year average of ~36x — despite 65% ROIC, 44% net margins, and 25%+ services growth. The business requires minimal reinvestment with pricing power via network effects and global EM penetration. Combined with $12.8B annual FCF and 90%+ shareholder return, Mastercard is a buy-and-hold forever compounder. Strong Buy with analyst PT of $630."}];
+const TD=[{"s": "BRK.B", "p": "$485.75", "c": "+0.8%", "u": true}, {"s": "MSFT", "p": "$417.80", "c": "+0.4%", "u": true}, {"s": "V", "p": "$318.79", "c": "+0.68%", "u": true}, {"s": "COST", "p": "$1,050", "c": "-0.5%", "u": false}, {"s": "JNJ", "p": "$234.46", "c": "+1.1%", "u": true}, {"s": "SPGI", "p": "$415.80", "c": "+0.9%", "u": true}, {"s": "BLK", "p": "$1,042", "c": "+0.6%", "u": true}, {"s": "MA", "p": "$555.20", "c": "+0.5%", "u": true}, {"s": "S&P500", "p": "5,802", "c": "-0.3%", "u": false}, {"s": "10YR", "p": "4.52%", "c": "+2bp", "u": false}, {"s": "VIX", "p": "19.4", "c": "-4.2%", "u": false}, {"s": "GOLD", "p": "$3,312", "c": "+0.4%", "u": true}, {"s": "DXY", "p": "99.8", "c": "-0.2%", "u": false}, {"s": "NASDAQ", "p": "18,450", "c": "-0.5%", "u": false}, {"s": "GDP", "p": "~1.8%", "c": "Slowing", "u": false}, {"s": "CPI", "p": "~3.2%", "c": "Sticky", "u": false}];
+
+// ── HELPERS ──
+function rc(r){return r<40?'var(--green)':r<65?'var(--amber)':'var(--red)';}
+function rbcls(r){return r<40?'rb-low':r<65?'rb-mod':'rb-high';}
+function ratcls(r){return r==='STR BUY'?'rsb':r==='BUY'?'rbb':r==='SELL'?'rll':'rhh';}
+function dcbg(dc){return dc==='g'?'rgba(0,208,132,.15)':dc==='a'?'rgba(255,181,71,.15)':'rgba(255,77,109,.15)';}
+function dctc(dc){return dc==='g'?'var(--green)':dc==='a'?'var(--amber)':'var(--red)';}
+
+// ── TAPE ──
+function buildTape(){
+  const t=document.getElementById('TR');
+  let h='';
+  [...TD,...TD].forEach(x=>{
+    h+=`<div class="tick"><span class="tick-s">${x.s}</span><span class="tick-p">${x.p}</span><span class="tick-c ${x.u?'up':'dn'}">${x.c}</span></div>`;
+  });
+  t.innerHTML=h;
+}
+
+// ── SIDEBAR ──
+function buildSidebar(){
+  const el=document.getElementById('SB');
+  let h='';
+  SD.forEach(s=>{
+    h+=`<div class="nav-item" onclick="nav('stock-${s.id}')"><span class="ni">${s.icon}</span><span class="nn">${s.tk} · P${s.pr}</span><span class="rb ${rbcls(s.risk)}">${s.risk}</span></div>`;
+  });
+  el.innerHTML=h;
+}
+
+// ── HOME ──
+function buildHome(){
+  const grid=document.getElementById('HG');
+  let h='';
+  SD.forEach(s=>{
+    const c=rc(s.risk);
+    const yc=s.y1d==='up'?'var(--green)':'var(--red)';
+    h+=`<div class="pc" onclick="nav('stock-${s.id}')">
+      <div class="pc-n">${s.pr}</div>
+      <div class="pc-p">${s.ps}</div>
+      <div class="pc-t">${s.tk}</div>
+      <div class="pc-pr">${s.price}</div>
+      <div class="pc-rs" style="color:${c}">${s.risk}</div>
+      <div class="pc-m">
+        <span>P/E <b>${s.pe}</b></span>
+        <span>1Yr <b style="color:${yc}">${s.y1}</b></span>
+        <span>ROIC <b>${s.roic}</b></span>
+      </div>
+      <div class="pc-bar"><div class="pc-barf" style="width:${s.risk}%;background:${c}"></div></div>
+      <div style="margin-top:6px;"><span class="rat ${ratcls(s.rat)}">${s.rat}</span></div>
+    </div>`;
+  });
+  grid.innerHTML=h;
+
+  const pr=document.getElementById('PR');
+  const refs=[{n:1,t:'Longevity',d:'JNJ — 63yr dividend growth, aging pipeline'},{n:2,t:'Deploy Cash',d:'BRK.B — $348B float compounding engine'},{n:3,t:'Compound',d:'V — 38% ROIC, 19% 10yr CAGR'},{n:4,t:'Stay Rational',d:'MA — COVID trough buyer earned +180%'},{n:5,t:'Ride Volatility',d:'COST — Beta 0.37, 24% 10yr CAGR'},{n:6,t:'Stay Invested',d:'MSFT — 10yr stagnation → 14x in 20yrs'},{n:7,t:'Invest Efficiently',d:'SPGI — builds the ETF benchmarks'},{n:8,t:'Diversify',d:'BLK — $11.5T across every asset class'}];
+  let rh='';
+  refs.forEach(r=>{
+    rh+=`<div style="background:var(--dim);border-radius:7px;padding:9px;border-left:2px solid var(--gold);"><div style="font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700;color:var(--gold)">${r.n}</div><div style="font-size:11px;font-weight:600;margin-bottom:2px">${r.t}</div><div style="font-size:9px;color:var(--muted);line-height:1.4">${r.d}</div></div>`;
+  });
+  pr.innerHTML=rh;
+}
+
+// ── OVERVIEW ──
+function buildOverview(){
+  const pl=document.getElementById('PL');
+  let h='';
+  SD.forEach(s=>{
+    h+=`<div class="pli" onclick="nav('stock-${s.id}')"><div class="plil"><span class="plin">${s.pr}</span><span class="plitx">${s.ps}</span></div><span class="plitk">${s.tk}</span></div>`;
+  });
+  pl.innerHTML=h;
+
+  const pf=document.getElementById('PFG');
+  let ph='';
+  SD.forEach(s=>{
+    const c=s.y1d==='up'?'var(--green)':'var(--red)';
+    const pct=Math.min(Math.abs(parseFloat(s.y1))*4,100);
+    ph+=`<div class="pfi"><div class="pfis">${s.tk}</div><div class="pfir" style="color:${c}">${s.y1}</div><div style="font-size:9px;color:var(--muted)">1yr · P${s.pr}</div><div class="pfb"><div class="pfbf" style="width:${pct}%;background:${c}"></div></div></div>`;
+  });
+  pf.innerHTML=ph;
+
+  let low=0,mod=0;
+  SD.forEach(s=>{if(s.risk<40)low++;else if(s.risk<65)mod++;});
+  const avg=Math.round(SD.reduce((a,s)=>a+s.risk,0)/SD.length);
+  document.getElementById('AV').textContent=avg;
+  document.getElementById('LC').textContent=low;
+}
+
+// ── TABLE ──
+function buildTable(){
+  const tb=document.getElementById('TB');
+  let h='';
+  SD.forEach(s=>{
+    const rc2=rc(s.risk);
+    const yc=s.y1d==='up'?'var(--green)':'var(--red)';
+    h+=`<tr>
+      <td style="color:var(--gold);font-family:'JetBrains Mono',monospace;font-weight:700">${s.pr}</td>
+      <td style="font-size:9px;color:var(--muted);max-width:110px">${s.ps}</td>
+      <td style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--accent)">${s.tk}</td>
+      <td style="font-size:10px">${s.nm}</td>
+      <td style="font-size:9px;color:var(--muted)">${s.sec}</td>
+      <td style="font-family:'JetBrains Mono',monospace">${s.price}</td>
+      <td style="font-family:'JetBrains Mono',monospace;color:${yc}">${s.y1}</td>
+      <td style="font-family:'JetBrains Mono',monospace;color:var(--gold)">${s.cagr}</td>
+      <td style="font-family:'JetBrains Mono',monospace">${s.pe}</td>
+      <td style="font-family:'JetBrains Mono',monospace">${s.cap}</td>
+      <td style="font-family:'JetBrains Mono',monospace;color:var(--green)">${s.roic}</td>
+      <td><span class="rat ${ratcls(s.rat)}">${s.rat}</span></td>
+      <td style="font-family:'JetBrains Mono',monospace;color:${rc2};font-weight:600">${s.risk}</td>
+      <td><button class="ob" onclick="nav('stock-${s.id}')">Open →</button></td>
+    </tr>`;
+  });
+  tb.innerHTML=h;
+}
+
+// ── STOCK PAGES ──
+function makeCards(arr){
+  return arr.map(c=>`<div class="mc ${c[0]}"><div class="ml">${c[1]}</div><div class="mv">${c[2]}</div><div class="mc-c">${c[3]}</div><span class="mst ${c[5]}">${c[4]}</span></div>`).join('');
+}
+
+function buildStockPages(){
+  const sp=document.getElementById('SP');
+  let html='';
+  SD.forEach(s=>{
+    const c=rc(s.risk);
+    const yc=s.y1d==='up'?'var(--green)':'var(--red)';
+    const pv1=Math.round(s.rv/35*100);
+    const pv2=Math.round(s.rf/35*100);
+    const pv3=Math.round(s.rg/30*100);
+
+    // KPI tiles
+    const kpiH=s.kpis.map(k=>`<div class="kpit"><div class="kl">${k[0]}</div><div class="kv">${k[1]}</div><div class="kd" style="background:${dcbg(k[3])};color:${dctc(k[3])}">${k[2]}</div></div>`).join('');
+
+    // Quarterly rows (q[0]=qtr, q[1]=rev, q[2]=vsEst, q[3]=EPS, q[4]=est, q[5]=BEAT label, q[6]=margin, q[7]=seg, q[8]=YoY, q[9]=highlight bool, q[10]=fwd bool)
+    const qH=s.qs.map(q=>{
+      const hl=q[9]?'hl':'';
+      const label=q[5]||'';
+      const bp=q[10]?'bff':(label.includes('BEAT')?'bg':label==='INLINE'?'ba':'ba');
+      const rc3=label.includes('BEAT')?'var(--green)':label==='INLINE'?'var(--amber)':'var(--accent)';
+      return `<tr class="${hl}"><td>${q[0]}</td><td>${q[1]}</td><td style="color:var(--green)">${q[2]}</td><td>${q[3]}</td><td>${q[4]}</td><td><span class="bp ${bp}">${label}</span></td><td>${q[6]}</td><td style="font-size:9px">${q[7]}</td><td style="color:${rc3}">${q[8]}</td></tr>`;
+    }).join('');
+
+    // Bullets
+    const buls=s.ebs.map(b=>`<li>${b}</li>`).join('');
+
+    // Catalysts & Risks
+    const catH=s.cats.map(c2=>`<div class="catc"><div class="crt">${c2[0]}</div><div class="crb">${c2[1]}</div><span class="ip ${c2[2]==='HIGH'?'ih':c2[2]==='MED'?'im':'il'}">${c2[2]} IMPACT</span></div>`).join('');
+    const risH=s.ris.map(r=>`<div class="rkc"><div class="crt">${r[0]}</div><div class="crb">${r[1]}</div><span class="ip ${r[2]==='HIGH'?'ih':r[2]==='MED'?'im':'il'}">${r[2]} IMPACT</span></div>`).join('');
+
+    // Spectrum
+    const spCls=['rss1','rss2','rss3','rss4','rss5'];
+    const spLbl=['STR SELL','SELL','HOLD','BUY','STR BUY'];
+    const spH=spCls.map((cls,i)=>`<div class="rss ${cls}${cls===s.sp?' active':''}">${spLbl[i]}</div>`).join('');
+
+    const ratingBgColor=s.risk<40?'rgba(0,208,132,.15)':'rgba(255,181,71,.15)';
+
+    html+=`
+<div class="page" id="page-stock-${s.id}">
+  <div class="pb"><div class="pb-n">${s.pr}</div><div><div class="pb-l">JP Morgan Principle ${s.pr}</div><div class="pb-tt">${s.ps}</div><div class="pb-d">${s.pd}</div></div></div>
+  <div class="dh">
+    <div><div class="dh-tk">${s.tk}</div><div class="dh-nm">${s.nm}</div><div class="dh-s">${s.sec} · S&P 500</div></div>
+    <div class="dh-r">
+      <div class="dh-p">${s.price}</div>
+      <div class="dh-m" style="margin-bottom:4px"><span class="cp ${s.cd}">${s.ch} today</span><span class="cp ${s.y1d}">${s.y1} 1-yr</span><span style="font-size:9px;color:var(--gold);background:rgba(245,200,66,.1);padding:2px 6px;border-radius:3px;font-weight:600">10yr CAGR ${s.cagr}</span></div>
+      <div class="dh-m"><span class="dh-mi">Cap <span>${s.cap}</span></span><span class="dh-mi">P/E <span>${s.pe}</span></span><span class="dh-mi">ROIC <span>${s.roic}</span></span><span class="dh-mi">52wk <span>${s.w52}</span></span></div>
+    </div>
+  </div>
+  <div class="stabs">
+    <div class="stab active" onclick="stab('${s.id}',1,this)">📊 Page 1 — Fundamentals</div>
+    <div class="stab" onclick="stab('${s.id}',2,this)">📋 Page 2 — Outlook</div>
+  </div>
+
+  <div class="subp active" id="${s.id}-s1">
+    <div class="gk">
+      <div class="gauge">
+        <div style="font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:4px">Composite Risk</div>
+        <div class="gnum" style="color:${c}">${s.risk}</div>
+        <div style="font-size:8px;color:var(--muted)">/100</div>
+        <div class="gtier" style="color:${c}">✓ ${s.risk<40?'LOW RISK':'MODERATE RISK'}</div>
+        <div style="margin-top:7px;font-size:9px;color:var(--muted)">Principle ${s.pr} · ${s.ps}</div>
+      </div>
+      <div class="kpig">${kpiH}</div>
+    </div>
+    <div class="rbd">
+      <div class="card-t">Risk Score Breakdown</div>
+      <div class="rr"><div class="rn">📈 Valuation Risk</div><div class="rw">35% weight</div><div class="rbw"><div class="rbt"><div class="rbf" style="width:${pv1}%;background:${c}"></div></div></div><div class="rsc" style="color:${c}">${s.rv}/35</div><div class="rpc">${pv1}%</div></div>
+      <div class="rr"><div class="rn">🏦 Financial Health Risk</div><div class="rw">35% weight</div><div class="rbw"><div class="rbt"><div class="rbf" style="width:${pv2}%;background:${c}"></div></div></div><div class="rsc" style="color:${c}">${s.rf}/35</div><div class="rpc">${pv2}%</div></div>
+      <div class="rr"><div class="rn">🚀 Growth & Execution Risk</div><div class="rw">30% weight</div><div class="rbw"><div class="rbt"><div class="rbf" style="width:${pv3}%;background:${c}"></div></div></div><div class="rsc" style="color:${c}">${s.rg}/30</div><div class="rpc">${pv3}%</div></div>
+      <div class="rr compr"><div class="rn" style="font-weight:700">COMPOSITE SCORE</div><div class="rw"></div><div class="rbw"><div class="rbt" style="height:6px"><div class="rbf" style="width:${s.risk}%;background:${c};height:6px"></div></div></div><div class="rsc"><span class="comps" style="color:${c}">${s.risk}</span></div><div class="rpc"></div></div>
+    </div>
+    <div class="ms"><div class="ms-t">📊 Valuation Metrics</div><div class="mcg">${makeCards(s.vcs)}</div></div>
+    <div class="ms"><div class="ms-t">🏦 Financial Health</div><div class="mcg">${makeCards(s.hcs)}</div></div>
+    <div class="ms"><div class="ms-t">🚀 Growth Profile</div><div class="mcg">${makeCards(s.gcs)}</div></div>
+  </div>
+
+  <div class="subp" id="${s.id}-s2">
+    <div class="card" style="margin-bottom:12px;overflow-x:auto">
+      <div class="card-t">Quarterly Performance</div>
+      <table class="qt"><thead><tr><th>Quarter</th><th>Revenue</th><th>vs Est.</th><th>EPS</th><th>Est.</th><th>Beat?</th><th>Margin</th><th>Key Segment</th><th>YoY</th></tr></thead><tbody>${qH}</tbody></table>
+    </div>
+    <div class="eb">
+      <div class="ebh">${s.eh}</div>
+      <div class="ebhl">${s.ehl}</div>
+      <ul class="ebul">${buls}</ul>
+      <div class="ebq">${s.eq}</div>
+    </div>
+    <div class="dc">
+      <div><div class="card-t" style="color:var(--green);margin-bottom:7px">▲ Catalysts</div>${catH}</div>
+      <div><div class="card-t" style="color:var(--red);margin-bottom:7px">▼ Risks</div>${risH}</div>
+    </div>
+    <div class="vg">
+      <div class="card">
+        <span class="cp2" style="background:${ratingBgColor}">${s.rat} Consensus · ${s.an} Analysts</span>
+        <div class="vpr">${s.vp}</div>
+      </div>
+      <div class="card">
+        <div style="font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Analyst Rating Spectrum</div>
+        <div class="rsp">${spH}</div>
+        <div class="ptc">
+          <div class="pti"><div class="ptil">Bear Case</div><div class="ptiv" style="color:var(--red)">${s.bp2}</div></div>
+          <div class="pti"><div class="ptil">Base Case</div><div class="ptiv" style="color:var(--amber)">${s.bap}</div></div>
+          <div class="pti"><div class="ptil">Bull Case</div><div class="ptiv" style="color:var(--green)">${s.blp}</div></div>
+        </div>
+        <div class="vm">
+          <div>${s.an} analysts · Avg PT: <span>${s.apt}</span></div>
+          <div>52-wk: <span>${s.w52}</span></div>
+          <div>Next earnings: <span>${s.ne}</span></div>
+          <div>10yr CAGR: <span style="color:var(--green)">${s.cagr}</span></div>
+          <div>JP Morgan Principle: <span style="color:var(--gold)">${s.pr} — ${s.ps}</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>`;
+  });
+  sp.innerHTML=html;
+}
+
+// ── NAV ──
+function nav(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const pg=document.getElementById('page-'+id);
+  if(pg) pg.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    if(n.getAttribute('onclick')&&n.getAttribute('onclick').includes("'"+id+"'")) n.classList.add('active');
+  });
+  document.getElementById('MAIN').scrollTop=0;
+}
+
+function stab(id,num,el){
+  const p=document.getElementById('page-stock-'+id);
+  p.querySelectorAll('.stab').forEach(t=>t.classList.remove('active'));
+  p.querySelectorAll('.subp').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(id+'-s'+num).classList.add('active');
+}
+
+function addS(){
+  const tk=document.getElementById('it').value.trim().toUpperCase();
+  const nm=document.getElementById('in').value.trim();
+  const pr=document.getElementById('ip').value.trim();
+  const risk=parseInt(document.getElementById('ir').value)||30;
+  const rat=document.getElementById('ig').value;
+  if(!tk||!nm) return;
+  document.getElementById('MO').classList.remove('open');
+  const e=document.createElement('div');
+  e.className='nav-item';
+  e.setAttribute('onclick',`nav('stock-${tk}')`);
+  e.innerHTML=`<span class="ni">📄</span><span class="nn">${tk} · P${pr||'?'}</span><span class="rb ${rbcls(risk)}">${risk}</span>`;
+  document.querySelectorAll('.nav-sec')[1].appendChild(e);
+  const pg=document.createElement('div');
+  pg.className='page';pg.id='page-stock-'+tk;
+  pg.innerHTML=`<div style="background:var(--surf);border:1px solid var(--border);border-radius:10px;padding:24px;text-align:center;margin-top:16px"><div style="font-size:22px;margin-bottom:9px">📋</div><div style="font-size:14px;font-weight:700;margin-bottom:5px">${tk} — ${nm}</div><div style="font-size:10px;color:var(--muted)">JP Morgan Principle ${pr||'?'} · Risk: ${risk} · Rating: ${rat}<br><br>Populate the STOCKS data array to add full fundamentals, quarterly data, and outlook for this stock.</div></div>`;
+  document.getElementById('SP').appendChild(pg);
+  nav('stock-'+tk);
+}
+
+function updateClock(){document.getElementById('CLK').textContent=new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});}
+updateClock();setInterval(updateClock,30000);
+
+buildTape();buildSidebar();buildHome();buildOverview();buildTable();buildStockPages();
+</script></body></html>
